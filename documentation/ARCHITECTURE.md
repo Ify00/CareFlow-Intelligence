@@ -64,10 +64,14 @@ flowchart LR
 
 | File | Responsibility |
 | :--- | :--- |
-| `.streamlit/config.toml` | Clinical-intelligence theme tokens (`#0D9488` teal accent, `#F8FAFC` light canvas, `#0F172A` slate text) and headless server mode. |
+| `.streamlit/config.toml` | CareFlow V2 clinical light theme (`#153B5B` primary navy, `#F5F8FA` light canvas, `#FFFFFF` cards, `#172B3A` AAA primary text) and headless server mode. |
 | `application/data_loader.py` | UTF-8-BOM CSV ingestion anchored via `Path(__file__)`, `METRIC_META` registry (units, polarity, measurement definitions, crude vs. age-adjusted caveats, annual Q4 notes), NaN-safe `aggregate_metrics()`, `aggregation_label()`, and `compute_strain_index()`. |
 | `application/analytics.py` | `compute_ols_line()`, `compute_workforce_association()`, `compute_phase_comparison()`, 5-pillar `compute_radar_profile()` (excluding spending), `generate_executive_insights()`, and `fit_what_if_models()` / `predict_what_if()` implementing Ridge Regression (`RIDGE_ALPHA = 1.5`) with 5-Fold `GroupKFold` (`system_id`), chronological holdout (`2018–2022 → 2023–2024`), physical bounds, and extrapolation checks. |
-| `application/app.py` | Six-tab Streamlit UI preserving responsive CSS grids (`.cf-kpi-grid`, `.cf-insight-grid`), SDG 12 & historical/synthetic disclaimers, 32-Country Comparative Healthcare Map, bounded simulator levers, validation transparency table, and both **Curated (17-field)** and **Full Merged (35-field)** CSV exports. |
+| `application/ui_components.py` | Reusable CareFlow V2 clinical UI & Plotly chart design system: WCAG 2.2 AA verified palette (`#172B3A`, `#405568`, `#526579`, `#5B6875`, `#126E4B`, `#A33B39`, `#8A560F`), Lucide inline SVG icons, accessible typography hierarchy (`13–30px`), page headers, KPI/insight/comparison grids, notices, and unified chart styling. |
+| `application/app.py` | Six-module Streamlit application with compact collapsible sidebar navigation, Reset Filters callback, SDG 3 & 12 scope notices, 32-Country Comparative Healthcare Map, bounded 3-area What-If simulator, and both **Curated (17-field)** and **Full Merged (35-field)** CSV exports. |
+
+### Future Supply & Procurement Extension Hook (Phase 3)
+The modular star-schema design in `application/data_loader.py` supports appending facility-level inventory, stockout, expiry, procurement, and waste-manifest fact tables (detailed in `documentation/METHODOLOGY.md` Section 7) without redesigning the core analytics or UI layers.
 
 ---
 

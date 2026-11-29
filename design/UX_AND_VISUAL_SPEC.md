@@ -1,39 +1,39 @@
-# CareFlow Intelligence — UX & Visual Design Specification
+# CareFlow Intelligence — CareFlow V2 UX, Typography & WCAG 2.2 AA Specification
 
 ## 1. Design Philosophy
 
-CareFlow Intelligence maintains a **Clinical Decision-Intelligence Aesthetic** focused on analytical clarity, honest methodological transparency, and executive scannability—preserving the six-tab layout, Slate Navy / Medical Teal palette, and responsive grid cards without decorative clutter.
+CareFlow Intelligence V2 refines the clinical decision-support interface for executive legibility at standard laptop/desktop zoom (`1366×768`, `1440×900`, `1920×1080`) and mobile widths (`390px`), replacing faint blue-grey text with darker, AAA/AA-verified typography and enlarged readable font sizes while preserving all six modules and analytical calculations.
 
 ---
 
-## 2. Color System & Semantic Tokens
+## 2. CareFlow V2 WCAG 2.2 AA Verified Colour System (`application/ui_components.py`)
 
-| Role | Hex Token | Usage |
-| :--- | :--- | :--- |
-| **Deep Slate Navy** | `#0F172A` | Hero gradient anchor, primary text, dark high-contrast hover cards |
-| **Deep Clinical Teal** | `#134E4A` | Hero gradient endpoint, SDG 12 notice typography |
-| **Medical Teal (Primary)** | `#0D9488` | Active tabs, KPI top accent border, primary focus country line, SDG 12 pill |
-| **SDG 12 Tint Surface** | `#F0FDFA` / `#99F6E4` | SDG 12 operational resource-efficiency alignment notice box |
-| **Canvas & Card Surfaces** | `#F8FAFC` / `#FFFFFF` | Light page canvas (`config.toml`) and elevated KPI/insight/chart cards |
-| **Favorable Delta (Emerald)** | `#059669` | Positive performance deltas and favourable scenario shifts |
-| **Alert / Pressure (Crimson)** | `#E11D48` / `#DC2626` | Acute pandemic shading, unfavourable deltas, `85% ICU` line, extrapolation warnings |
-| **Caution / Recovery (Amber)** | `#D97706` | Recovery phase shading, `76% ED` benchmark line, outer-tail scenario notices |
-| **Peer Benchmark (Royal Blue)** | `#1D4ED8` | Peer cohort comparison lines and workforce callout stripes |
-
----
-
-## 3. Responsive Layout & Chart Standards
-
-- **KPI Grid (`.cf-kpi-grid`)**: CSS Grid `repeat(auto-fit, minmax(158px, 1fr))` with `white-space: nowrap` values and equal card heights across desktop (`1440px`) and narrow split-pane (`735px`) viewports.
-- **Insight Grid (`.cf-insight-grid`)**: CSS Grid `repeat(auto-fit, minmax(225px, 1fr))` with `4px` semantic left borders.
-- **Plotly Standards**: `width="stretch"`, `t=98px` top margins separating left-aligned titles (`y=0.98`) from top horizontal legends (`y=1.01`), concise non-overlapping phase band labels (`Pre`, `Acute`, `Recov.`, `Post`), explicit axis units, and contextual hover tooltips.
-- **5-Pillar Polar Radar**: Generous horizontal margins (`l=72, r=72`) with wrapped two-line dimension titles so labels never clip.
+| Token | Hex | Contrast on `#FFFFFF` | Contrast on `#F5F8FA` | Usage |
+| :--- | :---: | :---: | :---: | :--- |
+| **Brand Primary** | `#153B5B` | `11.61:1` (AAA) | `10.89:1` (AAA) | Page & section headings, active nav, KPI values, primary chart series |
+| **Brand Teal (Graphic / Text)** | `#087E83` / `#076B70` | `4.86:1` / `6.28:1` (AA+) | `4.56:1` / `5.88:1` (AA+) | Teal kickers, line icons, secondary chart series |
+| **V2 Primary Text** | `#172B3A` | `14.55:1` (AAA) | `13.64:1` (AAA) | Body copy, form labels, nav labels, legends, table values |
+| **V2 Secondary Text** | `#405568` | `7.73:1` (AAA) | `7.25:1` (AAA) | Subtitles, KPI labels, chart ticks, captions, notice bodies |
+| **V2 Supporting Text** | `#526579` | `6.01:1` (AA+) | `5.63:1` (AA+) | Metadata footnotes, units, comparison subtext |
+| **V2 Muted Text** | `#5B6875` | `5.70:1` (AA+) | `5.35:1` (AA+) | Subtle secondary hints |
+| **Positive Text (on `#EAF6F0`)** | `#126E4B` | `6.25:1` (AA+) | `5.86:1` (AA+) | Favourable changes (paired with `▲`/`▼` directional glyph) |
+| **Negative Text (on `#FDEFEF`)** | `#A33B39` | `6.48:1` (AA+) | `6.07:1` (AA+) | Unfavourable changes & pressure thresholds |
+| **Warning Text (on `#FBF4E6`)** | `#8A560F` | `6.14:1` (AA+) | `5.76:1` (AA+) | Cautionary notices & outer-tail alerts |
+| **Page / Card Surface** | `#F5F8FA` / `#FFFFFF` | — | — | Calm clinical light canvas & crisp bordered cards (`#D4DFE6`) |
 
 ---
 
-## 4. Analytical Transparency & UX Guardrails
+## 3. CareFlow V2 Typography Scale
 
-1. **Dual Banner Clarity**: Historical/synthetic dataset notice (stating latest period **2024 Q4**, simulated regions, aggregation caveats, and crude vs. age-adjusted rates) paired with the explicit **SDG 12 Operational Resource Efficiency** scope box.
-2. **Physical Constraints & Extrapolation Alerts**: Simulator sliders enforce non-negative physical limits and `0–100%` percentage bounds; out-of-range inputs trigger red extrapolation alerts and a full input-vs-training-range diagnostic table.
-3. **Graceful Empty-Filter Handling**: Empty cohort/date selections display clear `st.warning` / `st.info` messages (including when a selected quarter window contains no annual Q4 workforce survey).
-4. **Honest Export Labelling**: Distinguishes **Curated Performance Data Export (17 selected fields)** from **Full Merged Performance Dataset Export (all 35 fields)**.
+| Element | Implemented Size | Weight & Colour |
+| :--- | :---: | :--- |
+| Main page heading (`.cf-page-title`) | `29px` (`1.8125rem`) | `600`, `#153B5B` |
+| Section headings (`.cf-section-title`) | `20px` (`1.25rem`) | `600`, `#153B5B` |
+| Card headings (`.cf-insight-finding`) | `17px` (`1.0625rem`) | `600`, `#153B5B` |
+| Body & explanatory text | `15px` (`0.9375rem`) | `400`, `#172B3A` / `#405568` |
+| Sidebar navigation items | `15px` (`0.9375rem`) | `500`, `min-height: 44px` |
+| Form labels & filter controls | `14.4px` (`0.9rem`) | `500`, `#172B3A` |
+| KPI values (`.cf-kpi-val`) | `30px` (`1.875rem`) | `600`, `#153B5B`, `tabular-nums` |
+| KPI labels (`.cf-kpi-label`) | `14px` (`0.875rem`) | `600`, `#405568` |
+| Chart axis labels & legends | `13–13.5px` | `#172B3A` / `#405568`, bottom legend (`b=114px`) |
+| Footnotes, captions & metadata | `13–13.5px` | `#405568` / `#526579` |

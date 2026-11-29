@@ -1,31 +1,26 @@
-# 🏥 CareFlow Intelligence
+# CareFlow Intelligence
 
-**32-Country & UK Health System Performance, Operational Efficiency & SDG 12 Decision-Support Platform (2018 Q1–2024 Q4)**
+**Team 324 — 10Alytics Global Hackathon 2026 (Track 1)**  
+**32-Country & UK Health System Performance, Operational Resource Efficiency & Scenario Decision-Support Platform (`2018 Q1 – 2024 Q4`)**
 
-CareFlow Intelligence analyses historical and simulated healthcare records from the 5-table *UK and Global Health System Performance* star-schema dataset (`32 reference countries · 212 simulated regional health systems · 28 quarters · 5,936 quarterly performance records · 1,484 annual Q4 staff survey records`; latest available reporting period: **2024 Q4**).
+CareFlow Intelligence transforms the 5-table *UK and Global Health System Performance* star-schema dataset (`32 reference countries · 212 simulated regional health systems · 28 quarters · 5,936 quarterly performance records · 1,484 annual Q4 staff survey records`; latest available reporting period: **2024 Q4**) into a clinically styled, WCAG 2.2 AA verified Streamlit decision-support platform and reproducible Jupyter analytics suite.
 
-> **Historical & Synthetic Data Notice:** Per [data/raw/DATA_DICTIONARY.md](data/raw/DATA_DICTIONARY.md), this dashboard analyses historical and simulated records ending in **2024 Q4** (not live hospital monitoring). Regional identifiers (212 synthetic regions) do not represent real administrative boundaries, and figures must not be cited as real-world clinical or policy evidence.
+> **Historical & Synthetic Data Notice:** Per [data/raw/DATA_DICTIONARY.md](data/raw/DATA_DICTIONARY.md), this platform analyses historical and simulated records ending in **2024 Q4** (not live hospital monitoring). Regional identifiers (`212` synthetic regions) do not represent real administrative boundaries, and figures must not be cited as real-world clinical or policy evidence.
 
-> **SDG 12 Alignment:** CareFlow Intelligence supports **SDG 12 (Responsible Consumption & Production)** through healthcare operational efficiency and resource-use decision support—tracking operational proxies including avoidable 30-day readmissions, prolonged length of stay, emergency department delays, hospital capacity pressure, workforce shortages/burnout, and healthcare expenditure. **The supplied dataset does not directly measure physical medical waste, medicine expiry, procurement volumes or carbon emissions.**
+> **SDG 3, SDG 12 & Essential Supplies Honesty Notice:** CareFlow Intelligence supports **SDG 3** (health service capacity) and **SDG 12** (responsible operational resource use) through operational resource-efficiency proxies—avoidable 30-day readmissions, prolonged inpatient length of stay, emergency department delays, ICU capacity pressure, elective backlogs, workforce shortages/burnout, and healthcare expenditure. **The supplied dataset does not directly measure medicine inventory, stockouts, expiry dates, procurement volumes, physical medical waste, or carbon emissions.** A complete Phase 3 data specification for essential supplies and procurement integration is documented in [documentation/METHODOLOGY.md](documentation/METHODOLOGY.md) and [documentation/IMPACT_ASSESSMENT.md](documentation/IMPACT_ASSESSMENT.md).
 
 ---
 
-## Verified Analytical Highlights (Recalculated from `data/raw/`)
+## Authoritative Verified Findings (See [documentation/KEY_FINDINGS.md](documentation/KEY_FINDINGS.md))
 
-All figures below report both **Unweighted Regional Mean** and **Population-Weighted Regional Average** (weighted by `population_thousands`; note that population-weighted averages of regional medians are not true national patient-level medians, and weighted regional rates do not recreate pooled patient-level denominators):
+All figures below were independently recalculated from `data/raw/` with both **Unweighted Regional Mean** and **Population-Weighted Regional Average** (`population_thousands`; note that population-weighted averages of regional medians are not true national patient-level medians):
 
-- **32-Country ICU Occupancy (Pre-Pandemic → Acute Pandemic)**: **72.31% → 81.81%** (unweighted regional mean) | **69.40% → 79.05%** (population-weighted regional avg).
-- **ED 4-Hour Compliance Trough**: Lowest 32-country quarter at **64.64%** in `2022 Q3` (unweighted regional mean) | **57.37%** in `2022 Q2` (population-weighted regional avg).
-- **UK vs. EU-10 Elective Waiting Weeks** *(averages of regional median waiting times)*:
-  - **UK**: **7.80 wks** (`2019`) → **15.49 wks** (`2024`, unweighted) | **7.80 → 15.42 wks** (pop-weighted).
-  - **EU-10**: **19.20 wks** (`2021`) → **11.49 wks** (`2024`, unweighted) | **22.93 → 12.53 wks** (pop-weighted).
-- **Annual Q4 Workforce Associations (`n = 1,484` Q4 region-years, 2018–2024)**:
-  - Vacancy rate and staff burnout exhibit a positive **observational association** of **$r = +0.580$** ($r^2 = 0.336$; association, not causal proof).
-  - **2024 Q4 Clinical Vacancy Rate**: UK **13.59%** vs. EU-10 **7.16%** (unweighted) | UK **13.46%** vs. EU-10 **7.40%** (pop-weighted).
-- **2024 Independent Financial Context (Spend / Capita)**: UK **\$5,307** vs. EU-10 **\$6,126** (unweighted) | UK **\$5,276** vs. EU-10 **\$5,563** (pop-weighted).
-- **Operational Efficiency Proxies (`2018–2024` 32-Country / `2024` UK / `2024` EU-10)**:
-  - 30-day emergency readmissions: **13.24% / 12.85% / 13.25%** (unw) | **13.68% / 12.79% / 13.31%** (pop-w).
-  - Average length of stay: **7.33 / 7.00 / 7.24 days** (unw) | **7.16 / 6.98 / 8.19 days** (pop-w).
+1. **Acute Pandemic ICU Capacity Surge:** 32-country ICU occupancy rose **`+9.51 pp`** unweighted (**72.31% → 81.81%**, `n = 1,908` vs `1,272`) and **`+9.65 pp`** pop-weighted (**69.40% → 79.05%**) between `Pre-Pandemic` (`2018 Q1–2020 Q1`) and `Acute Pandemic` (`2020 Q2–2021 Q3`).
+2. **Post-Peak ED Congestion Trough:** 32-country ED 4-hour compliance dropped `−16.45 pp` from `81.09%` Pre-Pandemic to a trough of **64.64%** in **`2022 Q3`** (`n = 212`, unweighted; `57.37%` in `2022 Q2` pop-weighted), recovering only partially to `72.20%` by `2024 Q4`.
+3. **UK vs. EU-10 Elective Waiting Divergence** *(averages of regional median waiting times)*: EU-10 waits declined **`−7.71 wks`** from **19.20 wks** (`2021`, `n = 320`) to **11.49 wks** (`2024`, `n = 320`, unweighted; `22.93 → 12.53 wks` pop-weighted), while UK waits doubled (`+7.70 wks`) from **7.80 wks** (`2019`, `n = 48`) to **15.49 wks** (`2024`, `n = 48`, unweighted; `7.80 → 15.42 wks` pop-weighted).
+4. **UK Clinical Vacancy Gap (2024 Q4):** UK clinical vacancies reached **13.59%** (`n = 12`, unweighted; `13.46%` pop-weighted) versus **7.16%** (`n = 80`, unweighted; `7.40%` pop-weighted) across EU-10 peers—nearly double (`+6.43 pp` unweighted / `+6.06 pp` pop-weighted).
+5. **Workforce Vacancy–Burnout Observational Association (Annual Q4):** Across all `n = 1,484` annual Q4 region-years (`2018–2024`), clinical vacancy rate and staff burnout correlate at **Pearson `r = +0.580`** (`0.5798`, $r^2 = 0.3362$; observational association, not causal proof).
+6. **Independent Financial Context (`2024` Spend / Capita):** UK **\$5,307** vs. EU-10 **\$6,126** (`−$820` unweighted) | UK **\$5,276** vs. EU-10 **\$5,563** (`−$286` pop-weighted).
 
 ---
 
@@ -47,20 +42,20 @@ Open `http://localhost:8501` in your browser.
 
 ---
 
-## Six-Tab Streamlit Application (`application/app.py`)
+## Six Analytical Modules (`application/app.py`)
 
-Persistent sidebar filters govern all six tabs: **Quarter Range (`2018 Q1–2024 Q4`)**, **Pandemic Phases**, **8 Quick Country Presets**, **WHO Region**, **Income Group**, **Healthcare Model**, **32 Reference Countries**, and **Population-Weighted Regional Average vs. Unweighted Regional Mean**.
+Managed via a compact collapsible sidebar with six line-icon navigation modules, selected-count filter expanders, **Reset Filters**, and **Population-Weighted vs. Unweighted** toggle:
 
-1. **📊 Executive Command** — 6 responsive KPI cards vs. Pre-Pandemic baseline, 4 dynamic dashboard insights, **32-Country Comparative Healthcare Map** + Top-12 ranking, and shaded historical phase trajectories.
-2. **🇬🇧 UK & Global Benchmarking** — Focus country vs. peer cohorts with a **5-Pillar Relative Comparison Radar** (healthcare spending intentionally excluded and presented independently), expandable *Weighted vs. Unweighted* comparison table, and Pre- vs. Post-Pandemic shift charts.
-3. **🏥 Hospital Operations & Strain** — **Project-Defined Operational Strain Index (0–100)** (comparative composite, not a clinically validated risk score), ICU vs. ED quadrant, beds vs. waits OLS scatter, and **212 simulated regions** heatmap & scorecard.
-4. **👩‍⚕️ Workforce & Burnout** — Annual Q4 staff survey KPIs (clearly distinguishing annual Q4 vs. quarterly frequency), recalculated vacancy–burnout observational association (`r = +0.580`), Q4-matched scatter Explorer, and foreign-trained doctor shares.
-5. **🧬 Disease Burden & Spend** — Independent expenditure vs. outcomes frontier, respiratory consultation trends, chronic burden rankings with explicit **crude all-age vs. age-adjusted (`20–79`)** definitions and cancer screening/reporting caveats, and 12×12 Q4 correlation matrix.
-6. **🎛️ What-If Simulator & Data** — Physically bounded Ridge Regression ($\alpha = 1.5$) scenario simulator anchored to **2024 Q4** with out-of-range extrapolation alerts, full validation table (**5-Fold GroupKFold by `system_id`**, **Chronological Holdout `2018–2022 → 2023–2024`**, and **Training $R^2$**, preserving negative $R^2$), plus **Curated (17-field)** and **Full Merged (35-field)** CSV exports and embedded `DATA_DICTIONARY.md`.
+1. **Executive Command** — Clean light clinical header, SDG 3/12 & data-limitation notices, 6 responsive KPI cards, 4 dynamic dashboard insights, **32-Country Comparative Healthcare Map** + Top-12 ranking, and shaded historical trends.
+2. **UK & Global Benchmarking** — Focus country vs. peer cohorts with a **5-Pillar Relative Comparison Radar** (healthcare spending intentionally excluded and presented separately), weighted vs. unweighted comparison table, and Pre- vs. Post-Pandemic structural shift dumbbell.
+3. **Hospital Operations & Strain** — 4-section operations hub (Overview KPIs, **Project-Defined Operational Strain Index** [not clinically validated], Historical Operational Trends, and **212 simulated regions** heatmap & scorecard).
+4. **Workforce & Burnout** — Annual Q4 staff survey overview (clearly distinguishing annual Q4 vs. quarterly frequency), vacancy–burnout observational scatter (`r = +0.580`), historical trends, and Q4-matched hospital association explorer.
+5. **Disease Burden & Spend** — Clean separation of chronic/respiratory burden (with explicit **crude all-age vs. age-adjusted `20–79`** definitions and cancer screening/reporting caveats) from independent per-capita expenditure, plus Q4 correlation matrix.
+6. **What-If Simulator & Data** — 3-area bounded scenario simulator (*Baseline Conditions → Bounded Scenario Controls → Scenario Results & Model Validation*) using **Ridge Regression ($\alpha = 1.5$)** validated via **5-Fold GroupKFold (`system_id`)** and **Chronological Holdout (`2018–2022 → 2023–2024`)**, plus **Curated (17-field)** and **Full Merged (35-field)** CSV exports.
 
 ---
 
-## What-If Model Validation Summary (`Ridge Regression, α = 1.5`, `n = 1,484`, `212` systems)
+## What-If Model Validation (`Ridge Regression, α = 1.5`, `n = 1,484`, `212` systems)
 
 | Target | Training $R^2$ | 5-Fold GroupKFold (`system_id`) $R^2$ | GroupKFold RMSE | Chronological (`18–22→23–24`) $R^2$ | Chrono RMSE |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -73,33 +68,33 @@ Persistent sidebar filters govern all six tabs: **Quarter Range (`2018 Q1–2024
 
 ---
 
-## Repository Structure
+## Repository Map
 
 ```text
 CareFlow-Intelligence/
-├── .streamlit/config.toml                             # Clinical-intelligence UI theme
+├── .streamlit/config.toml                             # CareFlow V2 light clinical theme
 ├── analysis/                                          # 4 executed & audited Jupyter notebooks
-│   ├── 01_data_audit_and_eda.ipynb                    # Audit, weighting comparison, Strain Index & exports
-│   ├── 02_uk_and_global_pandemic_recovery.ipynb       # UK vs EU/OECD/peer recovery & structural shifts
-│   ├── 03_workforce_crisis_and_operational_strain.ipynb # Annual Q4 associations & GroupKFold/Chrono Ridge CV
-│   └── 04_disease_burden_mortality_and_spend_efficiency.ipynb # Independent spend, crude/adj burden & SDG 12
 ├── application/
-│   ├── app.py                                         # Main 6-tab Streamlit application
-│   ├── data_loader.py                                 # Cached star-schema loader, weighting & Strain Index
-│   └── analytics.py                                   # OLS, 5-pillar radar, GroupKFold/Chrono Ridge & bounds
+│   ├── app.py                                         # Main 6-module Streamlit platform
+│   ├── data_loader.py                                 # Star-schema loader, weighting & Strain Index
+│   ├── analytics.py                                   # OLS, 5-pillar radar, GroupKFold/Chrono Ridge & bounds
+│   └── ui_components.py                               # V2 WCAG 2.2 AA design system & Plotly styling
 ├── data/
 │   ├── raw/                                           # 5 source CSVs + DATA_DICTIONARY.md
 │   └── processed/                                     # Population-weighted rollups exported from Notebook 01
 ├── design/
-│   ├── UX_AND_VISUAL_SPEC.md                          # Color tokens, typography & responsive rules
-│   └── DASHBOARD_WIREFRAMES.md                        # Decision flows & tab blueprints
+│   ├── UX_AND_VISUAL_SPEC.md                          # V2 WCAG contrast matrix, typography & component spec
+│   └── DASHBOARD_WIREFRAMES.md                        # Decision flows & module wireframes
 ├── documentation/
-│   ├── ARCHITECTURE.md                                # System flow, star schema & module breakdown
-│   ├── METHODOLOGY.md                                 # Formulas, GroupKFold/Chrono CV, Section 15 audit & caveats
-│   └── USER_GUIDE.md                                  # End-user guide for filters, tabs & exports
+│   ├── KEY_FINDINGS.md                                # Authoritative verified findings & provenance
+│   ├── IMPACT_ASSESSMENT.md                           # Impact pathway, proposed KPIs & 5-phase roadmap
+│   ├── METHODOLOGY.md                                 # Formulas, Essential Supplies data specs & caveats
+│   ├── ARCHITECTURE.md                                # System flow, star schema & extension hooks
+│   └── USER_GUIDE.md                                  # End-user guide for filters, modules & exports
 ├── presentation/
-│   ├── PITCH_DECK.md                                  # 10-slide Marp-ready pitch deck (audited figures)
-│   └── DEMO_SCRIPT.md                                 # 2-min, 3-min & 5-min demo scripts + Judge Q&A
+│   ├── PITCH_DECK.md                                  # 10-slide Team 324 hackathon pitch deck
+│   ├── DEMO_SCRIPT.md                                 # Single decision-scenario demo + 10 MB video guide
+│   └── screenshots/                                   # Verified desktop & mobile application captures
 ├── requirements.txt
 └── README.md
 ```

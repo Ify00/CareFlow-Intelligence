@@ -165,7 +165,7 @@ def compute_radar_profile(
         return scaled if higher_better else (100.0 - scaled)
 
     dims = pd.DataFrame(index=merged.index)
-    dims["Emergency &<br>Elective Access"] = 0.5 * _norm("ed_4hr_pct", True) + 0.5 * _norm(
+    dims["Access &<br>Waits"] = 0.5 * _norm("ed_4hr_pct", True) + 0.5 * _norm(
         "elective_wait_weeks", False
     )
     dims["Hospital<br>Capacity"] = 0.5 * _norm("beds_per_1000", True) + 0.5 * _norm(

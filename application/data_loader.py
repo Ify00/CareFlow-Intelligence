@@ -230,7 +230,7 @@ METRIC_META: Dict[str, Dict] = {
     "strain_index": {
         "label": "Project-Defined Operational Strain Index (0–100)",
         "short": "Strain Index",
-        "unit": "pts (0–100)",
+        "unit": "0–100 scale",
         "fmt": "{:.1f}",
         "higher_is_better": False,
         "category": "Project-Defined Composite",
@@ -283,7 +283,7 @@ METRIC_META: Dict[str, Dict] = {
     "burnout_index": {
         "label": "Staff Burnout Index (0–100, Annual Q4)",
         "short": "Burnout Index",
-        "unit": "pts (0–100)",
+        "unit": "0–100 scale",
         "fmt": "{:.1f}",
         "higher_is_better": False,
         "category": "Workforce",

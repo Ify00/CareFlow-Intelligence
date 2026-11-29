@@ -99,11 +99,53 @@ All headline statistics below were independently recalculated directly from `dat
 
 ---
 
-## 6. Epidemiological & Structural Caveats
+## 6. Operational Resource-Efficiency Proxies & Avoidable Waste
+
+The supplied dataset does not directly measure physical medical waste, pharmaceutical disposal, or carbon emissions. Instead, CareFlow Intelligence uses available operational indicators strictly as **operational proxies / resource-efficiency indicators** aligned with **SDG 3** (health service capacity) and **SDG 12** (responsible operational resource use):
+
+- **30-Day Emergency Readmissions (`readmission_30d_pct`):** Avoidable readmissions represent additional repeat inpatient utilisation of beds, clinician hours, diagnostics, and clinical supplies.
+- **Average Length of Stay (`avg_length_of_stay_days`):** Unnecessarily prolonged inpatient stays reduce available bed capacity and may signal discharge bottlenecks.
+- **Emergency Department 4-Hour Compliance (`ed_4hr_pct`):** Low compliance indicates emergency congestion and downstream acute flow friction.
+- **ICU Bed Occupancy (`icu_occupancy_pct`) & Elective Waiting Weeks (`elective_wait_weeks`):** Sustained capacity compression and growing backlogs indicate planning imbalances and inefficient capacity allocation.
+- **Health Spending per Capita (`health_spend_per_capita_usd`):** Evaluated as an independent financial indicator alongside operational pressure—never claimed as direct financial savings or automatic efficiency.
+
+### Environmental & Sustainability Impact Distinction
+- **Measured Environmental Impact:** None in the current dataset (no physical waste tonnages, medicine expiry counts, energy consumption, or CO₂e emissions data).
+- **Potential Resource-Efficiency Benefits:** Reducing avoidable repeat admissions, prolonged bed-days, and emergency congestion may reduce avoidable clinical resource intensity.
+- **Future Environmental Measurement Requirements:** Direct environmental monitoring requires integrating hospital clinical/pharmaceutical waste manifests, pharmacy expiry disposal logs, procurement material volumes, and facility energy/emissions ledgers.
+
+---
+
+## 7. Essential Supplies and Procurement Data Requirements
+
+The supplied hackathon dataset does **not** contain direct medicine stock records, inventory balances, stockout events, expiry dates, procurement quantities, purchase prices, or replenishment logs. CareFlow intentionally avoids fabricating supply charts, procurement savings, or pharmaceutical waste claims.
+
+While CareFlow currently identifies operational capacity pressure and staffing bottlenecks, direct inventory and procurement optimisation in a future production deployment requires integrating eight facility-level datasets:
+
+1. **Facility-level medicine and medical supply inventory** (item master, SKU/ATC classification, essential-medicine flag).
+2. **Opening and closing stock balances** (daily or weekly unit quantities by facility and store).
+3. **Stockout events and duration** (zero-stock episodes, affected items, days out of stock).
+4. **Expiry dates and expired quantities** (batch/lot expiry logs, near-expiry alerts, write-off volumes).
+5. **Procurement orders and delivery dates** (purchase orders, supplier lead times, fill rates).
+6. **Procurement costs and supplier records** (unit contract prices, vendor performance, emergency price premiums).
+7. **Consumption and dispensing records** (ward/pharmacy issue rates linked to inpatient/ED patient volumes).
+8. **Emergency replenishment records** (unplanned spot purchases, inter-facility transfers, air/expedited freight).
+
+Integrating these records into CareFlow's star schema would enable six operational supply capabilities:
+- **Stockout risk monitoring** (early-warning days-of-cover thresholds by essential SKU).
+- **Reorder planning** (lead-time-adjusted reorder points and safety stock sizing).
+- **Expiry and overstock monitoring** (FEFO rotation alerts and slow-moving stock redistribution).
+- **Procurement performance analysis** (supplier lead-time variance, fill rates, price benchmarking).
+- **Demand forecasting** (linking clinical demand surges such as respiratory waves to consumable usage).
+- **Supply allocation across facilities** (rebalancing surplus stock from low-pressure to high-strain regions).
+
+---
+
+## 8. Epidemiological & Structural Caveats
 
 1. **Annual vs. Quarterly Frequency**: `workforce.csv` contains **annual Q4 observations** (`1/year`), whereas `fact_health_performance.csv` is quarterly (`4/year`). All workforce-to-performance analyses match strictly on Q4 quarters.
 2. **Crude vs. Age-Adjusted Disease Indicators**:
    - `cardiovascular_prevalence_pct`, `cancer_incidence_per_100k`, `mortality_per_1000`, and `excess_mortality_per_100k` are **crude all-age rates** (older populations show higher levels).
    - `diabetes_prevalence_pct` is **age-adjusted (adults 20–79)** and must not be equated directly with crude rates.
    - `cancer_incidence_per_100k` reflects population age, screening coverage, diagnostic capacity, and registry reporting — higher recorded incidence does not necessarily mean higher underlying biological risk.
-3. **Dataset Coverage & Fictional Geography**: Covers **32 reference countries** (Eastern Mediterranean = Egypt only; South-East Asia = India only) and **212 simulated regions** (fictional identifiers with flat urban/rural rates).
+3. **Dataset Coverage & Fictional Geography**: Covers **32 reference countries** (Eastern Mediterranean = Egypt only; South-East Asia = India only) and **212 simulated regions** (fictional identifiers with flat urban/rural rates). For full quantitative provenance, see [KEY_FINDINGS.md](KEY_FINDINGS.md) and [IMPACT_ASSESSMENT.md](IMPACT_ASSESSMENT.md).
