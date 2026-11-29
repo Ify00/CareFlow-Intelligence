@@ -1,4 +1,4 @@
-"""Data loading, star-schema integration, and metric metadata for CareFlow Intelligence."""
+"""Data loading, star-schema integration, aggregation helpers, and metric metadata for CareFlow Intelligence."""
 
 from __future__ import annotations
 
@@ -42,7 +42,16 @@ MODEL_ORDER: List[str] = [
 
 AREA_ORDER: List[str] = ["Metropolitan", "Urban", "Mixed", "Rural"]
 
-# Metric metadata: label, unit, format, higher_is_better (True/False/None), category, note
+# Project-defined Operational Strain Index component weights
+STRAIN_WEIGHTS: Dict[str, Tuple[str, float]] = {
+    "icu_occupancy_pct": ("ICU Bed Occupancy (%)", 0.30),
+    "ed_miss": ("ED 4-Hour Target Miss Rate (100 − ED 4-Hr %)", 0.30),
+    "elective_wait_weeks": ("Regional Median Elective Wait (Weeks)", 0.25),
+    "readmission_30d_pct": ("30-Day Emergency Readmission Rate (%)", 0.15),
+}
+
+# Metric metadata: label, unit, format, higher_is_better (True/False/None),
+# category, table, measurement_type, is_regional_median, note
 METRIC_META: Dict[str, Dict] = {
     # Performance — Capacity & Access
     "beds_per_1000": {
@@ -53,7 +62,9 @@ METRIC_META: Dict[str, Dict] = {
         "higher_is_better": True,
         "category": "Capacity & Access",
         "table": "performance",
-        "note": "Hospital beds per 1,000 population.",
+        "measurement_type": "Regional rate per 1,000 population (quarterly)",
+        "is_regional_median": False,
+        "note": "Hospital beds per 1,000 population at the simulated regional health-system level.",
     },
     "icu_occupancy_pct": {
         "label": "ICU Bed Occupancy (%)",
@@ -63,48 +74,61 @@ METRIC_META: Dict[str, Dict] = {
         "higher_is_better": False,
         "category": "Capacity & Access",
         "table": "performance",
-        "note": "Average share of intensive care beds occupied in the quarter (>85% indicates high clinical strain).",
+        "measurement_type": "Quarterly regional occupancy percentage",
+        "is_regional_median": False,
+        "note": "Average share of intensive care beds occupied in the quarter (>85% indicates elevated capacity pressure).",
     },
     "ed_4hr_pct": {
-        "label": "ED 4-Hour Performance (%)",
+        "label": "ED 4-Hour Compliance (%)",
         "short": "ED 4-Hr %",
         "unit": "%",
         "fmt": "{:.1f}%",
         "higher_is_better": True,
         "category": "Capacity & Access",
         "table": "performance",
+        "measurement_type": "Quarterly regional percentage",
+        "is_regional_median": False,
         "note": "Share of emergency department patients admitted, transferred, or discharged within 4 hours.",
     },
     "elective_wait_weeks": {
-        "label": "Median Elective Wait (Weeks)",
+        "label": "Regional Median Elective Wait (Weeks)",
         "short": "Elective Wait",
         "unit": "weeks",
         "fmt": "{:.1f} wks",
         "higher_is_better": False,
         "category": "Capacity & Access",
         "table": "performance",
-        "note": "Median wait for planned (elective) hospital treatment, in weeks.",
+        "measurement_type": "Regional median waiting time (quarterly)",
+        "is_regional_median": True,
+        "note": (
+            "Regional median wait for planned (elective) hospital treatment, in weeks. "
+            "Country/cohort rollups are averages of regional medians, not true national patient-level medians."
+        ),
     },
     # Performance — Quality & Outcomes
     "excess_mortality_per_100k": {
-        "label": "Excess Mortality (/ 100k)",
+        "label": "Excess Mortality (/ 100k, Crude)",
         "short": "Excess Mortality",
         "unit": "deaths / 100k / qtr",
         "fmt": "{:+.1f}",
         "higher_is_better": False,
         "category": "Quality & Outcomes",
         "table": "performance",
+        "measurement_type": "Crude all-age quarterly rate (not age-standardised)",
+        "is_regional_median": False,
         "note": "Crude quarterly deaths above 2015–2019 expected level per 100,000 people (not age-standardised; can be negative).",
     },
     "mortality_per_1000": {
-        "label": "All-Cause Mortality (/ 1,000)",
+        "label": "All-Cause Mortality (/ 1,000, Crude)",
         "short": "Mortality / 1k",
         "unit": "deaths / 1,000 / yr",
         "fmt": "{:.2f}",
         "higher_is_better": False,
         "category": "Quality & Outcomes",
         "table": "performance",
-        "note": "Crude annualised all-cause death rate per 1,000 people (not age-standardised; older populations show higher values).",
+        "measurement_type": "Crude all-age annualised rate (not age-standardised)",
+        "is_regional_median": False,
+        "note": "Crude all-age annualised death rate per 1,000 people. Not age-standardised; older populations show higher values.",
     },
     "readmission_30d_pct": {
         "label": "30-Day Emergency Readmission (%)",
@@ -114,7 +138,9 @@ METRIC_META: Dict[str, Dict] = {
         "higher_is_better": False,
         "category": "Quality & Outcomes",
         "table": "performance",
-        "note": "Share of discharged patients readmitted as an emergency within 30 days.",
+        "measurement_type": "Quarterly regional percentage",
+        "is_regional_median": False,
+        "note": "Share of discharged patients readmitted as an emergency within 30 days (operational proxy for avoidable repeat care).",
     },
     "avg_length_of_stay_days": {
         "label": "Avg Length of Stay (Days)",
@@ -124,38 +150,56 @@ METRIC_META: Dict[str, Dict] = {
         "higher_is_better": False,
         "category": "Quality & Outcomes",
         "table": "performance",
-        "note": "Average inpatient length of stay in days.",
+        "measurement_type": "Quarterly regional average (days)",
+        "is_regional_median": False,
+        "note": "Average inpatient length of stay in days (prolonged LOS is an operational bed-utilisation indicator).",
     },
     # Performance — Disease Burden
     "cardiovascular_prevalence_pct": {
-        "label": "Cardiovascular Prevalence (%)",
-        "short": "CVD Prev.",
+        "label": "Cardiovascular Prevalence (%, Crude All-Age)",
+        "short": "CVD Prev. (Crude)",
         "unit": "%",
         "fmt": "{:.2f}%",
         "higher_is_better": False,
         "category": "Disease Burden",
         "table": "performance",
-        "note": "Crude all-age share of population with recorded cardiovascular disease (not age-standardised).",
+        "measurement_type": "Crude all-age prevalence (not age-standardised)",
+        "is_regional_median": False,
+        "note": (
+            "Crude all-age share of population with recorded cardiovascular disease (NOT age-standardised). "
+            "Countries with older populations show higher values; do not equate directly with age-adjusted diabetes prevalence."
+        ),
     },
     "diabetes_prevalence_pct": {
-        "label": "Diabetes Prevalence (% Age-Adj.)",
-        "short": "Diabetes Prev.",
+        "label": "Diabetes Prevalence (%, Age-Adjusted 20–79)",
+        "short": "Diabetes (Age-Adj.)",
         "unit": "%",
         "fmt": "{:.2f}%",
         "higher_is_better": False,
         "category": "Disease Burden",
         "table": "performance",
-        "note": "Age-adjusted comparative prevalence among adults aged 20–79 (not driven by population age structure).",
+        "measurement_type": "Age-adjusted comparative prevalence (adults 20–79)",
+        "is_regional_median": False,
+        "note": (
+            "Age-adjusted comparative prevalence among adults aged 20–79. Unlike crude CVD prevalence and cancer incidence, "
+            "this indicator controls for population age structure."
+        ),
     },
     "cancer_incidence_per_100k": {
-        "label": "Cancer Incidence (/ 100k)",
-        "short": "Cancer / 100k",
+        "label": "Cancer Incidence (/ 100k, Crude All-Age)",
+        "short": "Cancer / 100k (Crude)",
         "unit": "cases / 100k / yr",
         "fmt": "{:.1f}",
         "higher_is_better": False,
         "category": "Disease Burden",
         "table": "performance",
-        "note": "Crude annualised new cancer diagnoses per 100,000 people (not age-standardised).",
+        "measurement_type": "Crude all-age annualised incidence (not age-standardised)",
+        "is_regional_median": False,
+        "note": (
+            "Crude all-age recorded new cancer diagnoses per 100,000 people per year (NOT age-standardised). "
+            "Cross-country differences reflect population age structure, screening coverage, diagnostic capacity, and registry reporting — "
+            "higher recorded incidence does not necessarily mean higher underlying biological risk."
+        ),
     },
     "respiratory_illness_pct": {
         "label": "Respiratory Illness Consultation (%)",
@@ -165,7 +209,9 @@ METRIC_META: Dict[str, Dict] = {
         "higher_is_better": False,
         "category": "Disease Burden",
         "table": "performance",
-        "note": "Share of population with a recorded respiratory illness consultation in the quarter, including COVID-19.",
+        "measurement_type": "Quarterly crude consultation share",
+        "is_regional_median": False,
+        "note": "Share of population with a recorded consultation for a respiratory illness in the quarter, including COVID-19.",
     },
     # Performance — Economics
     "health_spend_per_capita_usd": {
@@ -176,69 +222,87 @@ METRIC_META: Dict[str, Dict] = {
         "higher_is_better": None,
         "category": "Economics",
         "table": "performance",
-        "note": "Current annualised health spending per person in US dollars.",
+        "measurement_type": "Annualised per-capita expenditure (USD)",
+        "is_regional_median": False,
+        "note": "Current annualised health spending per person in USD. Independent financial indicator — higher spend does not automatically imply higher efficiency or resilience.",
     },
     # Composite
     "strain_index": {
-        "label": "CareFlow Strain Index (0–100)",
+        "label": "Project-Defined Operational Strain Index (0–100)",
         "short": "Strain Index",
         "unit": "pts (0–100)",
         "fmt": "{:.1f}",
         "higher_is_better": False,
-        "category": "Composite Index",
+        "category": "Project-Defined Composite",
         "table": "performance",
-        "note": "Composite operational pressure index combining ICU occupancy, ED 4-hr miss rate, elective waits, and 30-day readmissions.",
+        "measurement_type": "Project-defined composite index (not clinically validated)",
+        "is_regional_median": False,
+        "note": (
+            "Project-defined comparative decision-support index (0–100; higher = greater operational strain), "
+            "NOT a clinically validated risk score. Combines 2nd–98th percentile scaled ICU occupancy (30%), "
+            "ED 4-hr miss rate (30%), regional median elective wait weeks (25%), and 30-day readmissions (15%)."
+        ),
     },
-    # Workforce
+    # Workforce (Annual Q4 Survey)
     "doctors_per_1000": {
-        "label": "Practising Doctors / 1,000",
+        "label": "Practising Doctors / 1,000 (Annual Q4)",
         "short": "Doctors / 1k",
         "unit": "doctors / 1,000",
         "fmt": "{:.2f}",
         "higher_is_better": True,
         "category": "Workforce",
         "table": "workforce",
-        "note": "Practising doctors per 1,000 population (annual Q4 survey).",
+        "measurement_type": "Annual Q4 staff survey (1 observation/year)",
+        "is_regional_median": False,
+        "note": "Practising doctors per 1,000 population (annual Q4 survey; not recorded in Q1–Q3).",
     },
     "nurses_per_1000": {
-        "label": "Practising Nurses / 1,000",
+        "label": "Practising Nurses / 1,000 (Annual Q4)",
         "short": "Nurses / 1k",
         "unit": "nurses / 1,000",
         "fmt": "{:.2f}",
         "higher_is_better": True,
         "category": "Workforce",
         "table": "workforce",
-        "note": "Practising nurses and midwives per 1,000 population (annual Q4 survey).",
+        "measurement_type": "Annual Q4 staff survey (1 observation/year)",
+        "is_regional_median": False,
+        "note": "Practising nurses and midwives per 1,000 population (annual Q4 survey; not recorded in Q1–Q3).",
     },
     "vacancy_rate_pct": {
-        "label": "Clinical Vacancy Rate (%)",
+        "label": "Clinical Vacancy Rate (%, Annual Q4)",
         "short": "Vacancy Rate",
         "unit": "%",
         "fmt": "{:.1f}%",
         "higher_is_better": False,
         "category": "Workforce",
         "table": "workforce",
-        "note": "Percentage of funded clinical posts vacant at Q4 survey date.",
+        "measurement_type": "Annual Q4 staff survey (1 observation/year)",
+        "is_regional_median": False,
+        "note": "Percentage of funded clinical posts vacant at the annual Q4 survey date.",
     },
     "burnout_index": {
-        "label": "Staff Burnout Index (0–100)",
+        "label": "Staff Burnout Index (0–100, Annual Q4)",
         "short": "Burnout Index",
         "unit": "pts (0–100)",
         "fmt": "{:.1f}",
         "higher_is_better": False,
         "category": "Workforce",
         "table": "workforce",
-        "note": "Annual staff survey burnout index from 0 (none) to 100 (severe).",
+        "measurement_type": "Annual Q4 staff survey (1 observation/year)",
+        "is_regional_median": False,
+        "note": "Annual Q4 staff survey burnout index from 0 (none) to 100 (severe).",
     },
     "international_recruit_pct": {
-        "label": "Foreign-Trained Doctors (%)",
+        "label": "Foreign-Trained Doctors (%, Annual Q4)",
         "short": "Int'l Recruit %",
         "unit": "%",
         "fmt": "{:.1f}%",
         "higher_is_better": None,
         "category": "Workforce",
         "table": "workforce",
-        "note": "Share of practising doctors trained abroad.",
+        "measurement_type": "Annual Q4 staff survey (1 observation/year)",
+        "is_regional_median": False,
+        "note": "Share of practising doctors trained abroad (annual Q4 survey).",
     },
 }
 
@@ -257,26 +321,34 @@ def _to_bool(series: pd.Series) -> pd.Series:
     return series.astype(str).str.strip().str.upper().isin(["TRUE", "1", "YES"])
 
 
-def _compute_strain_index(df: pd.DataFrame) -> pd.Series:
-    """Compute CareFlow Operational Strain Index (0-100) across all system-quarters.
+def compute_strain_index(df: pd.DataFrame) -> pd.Series:
+    """Compute Project-Defined Operational Strain Index (0–100) across system-quarters.
 
-    Uses robust 2nd-98th percentile min-max scaling across the global dataset so
-    scores remain directly comparable across countries, regions, and quarters:
-      - ICU Occupancy (30%)
-      - ED 4-Hour Target Miss Rate = 100 - ed_4hr_pct (30%)
-      - Elective Wait Weeks (25%)
-      - 30-Day Emergency Readmission Rate (15%)
+    This is a project-defined comparative composite measure (not a clinically
+    validated healthcare risk score). Higher values indicate greater operational strain.
+
+    Components & weights (2nd–98th percentile min-max scaled and clipped to [0, 1]):
+      - ICU Bed Occupancy (%)                          : 30%
+      - ED 4-Hour Target Miss Rate (100 - ed_4hr_pct)  : 30%
+      - Regional Median Elective Wait Weeks            : 25%
+      - 30-Day Emergency Readmission Rate (%)          : 15%
     """
-    components = {
-        "icu_occupancy_pct": (df["icu_occupancy_pct"], 0.30),
-        "ed_miss": (100.0 - df["ed_4hr_pct"], 0.30),
-        "elective_wait_weeks": (df["elective_wait_weeks"], 0.25),
-        "readmission_30d_pct": (df["readmission_30d_pct"], 0.15),
-    }
+    if df.empty:
+        return pd.Series(dtype=float)
+
+    components = [
+        (df["icu_occupancy_pct"], 0.30),
+        (100.0 - df["ed_4hr_pct"], 0.30),
+        (df["elective_wait_weeks"], 0.25),
+        (df["readmission_30d_pct"], 0.15),
+    ]
     score = pd.Series(0.0, index=df.index, dtype=float)
-    for _, (s, weight) in components.items():
-        lo = float(np.nanpercentile(s, 2))
-        hi = float(np.nanpercentile(s, 98))
+    for s, weight in components:
+        valid = s.dropna()
+        if valid.empty:
+            continue
+        lo = float(np.nanpercentile(valid, 2))
+        hi = float(np.nanpercentile(valid, 98))
         denom = hi - lo if hi > lo else 1.0
         scaled = ((s - lo) / denom).clip(0.0, 1.0)
         score += weight * scaled * 100.0
@@ -299,10 +371,8 @@ def load_all_data() -> Dict[str, pd.DataFrame]:
     dates["quarter_end_date"] = pd.to_datetime(dates["quarter_end_date"])
     dates = dates.sort_values("date_id").reset_index(drop=True)
 
-    # Enrich health_system with country attributes
     sys_dim = systems.merge(countries, on="country_id", how="left")
 
-    # Star-schema join for performance (avoid duplicate country_id from health_system)
     sys_cols = [
         "system_id",
         "system_code",
@@ -316,16 +386,14 @@ def load_all_data() -> Dict[str, pd.DataFrame]:
         .merge(countries, on="country_id", how="left")
         .merge(dates, on="date_id", how="left")
     )
-    perf["strain_index"] = _compute_strain_index(perf)
+    perf["strain_index"] = compute_strain_index(perf)
 
-    # Star-schema join for annual Q4 workforce survey
     work = (
         work_raw.merge(systems[sys_cols], on="system_id", how="left")
         .merge(countries, on="country_id", how="left")
         .merge(dates, on="date_id", how="left")
     )
 
-    # Integrated Q4 Performance + Workforce dataset (1,484 rows, 1:1 on system_id & date_id)
     perf_metric_cols = [
         "system_id",
         "date_id",
@@ -361,8 +429,16 @@ def load_all_data() -> Dict[str, pd.DataFrame]:
 
 
 def weighted_mean(series: pd.Series, weights: pd.Series | None = None) -> float:
-    """Compute population-weighted mean (or simple mean if weights is None)."""
-    valid = series.notna()
+    """Compute population-weighted average of regional values (or unweighted regional mean).
+
+    Note: A population-weighted average of regional medians (e.g., elective_wait_weeks)
+    is not mathematically identical to a true national patient-level median, and weighted
+    regional rates do not recreate pooled patient-level denominators.
+    """
+    if weights is not None:
+        valid = series.notna() & weights.notna()
+    else:
+        valid = series.notna()
     if not valid.any():
         return float("nan")
     s = series[valid].to_numpy(dtype=float)
@@ -382,24 +458,56 @@ def aggregate_metrics(
     weighted: bool = True,
     weight_col: str = "population_thousands",
 ) -> pd.DataFrame:
-    """Aggregate selected numeric metrics by group_cols using vectorized population weighting."""
+    """Aggregate regional metrics by group_cols using population-weighted or unweighted averages.
+
+    Handles missing values per column (excluding NaNs from both numerator and weight denominator).
+    Note: Population-weighted averages of regional medians or regional rates approximate
+    population-scale summaries and do not reconstruct pooled patient-level statistics.
+    """
     if df.empty:
         return pd.DataFrame(columns=group_cols + metrics)
 
     available = [m for m in metrics if m in df.columns]
-    if not weighted or weight_col not in df.columns:
-        out = df.groupby(group_cols, as_index=False, observed=True)[available].mean()
-        return out
+    if not available:
+        return df[group_cols].drop_duplicates().reset_index(drop=True)
 
-    tmp = df[group_cols + available + [weight_col]].copy()
-    w = tmp[weight_col].astype(float)
+    if not weighted or weight_col not in df.columns:
+        return df.groupby(group_cols, as_index=False, observed=True)[available].mean()
+
+    base = df[group_cols].copy()
+    w_raw = df[weight_col].astype(float)
+
+    num_cols: Dict[str, pd.Series] = {}
+    den_cols: Dict[str, pd.Series] = {}
     for col in available:
-        tmp[col] = tmp[col].astype(float) * w
-    grouped = tmp.groupby(group_cols, as_index=False, observed=True)[available + [weight_col]].sum()
-    denom = grouped[weight_col].replace(0, np.nan)
+        vals = df[col].astype(float)
+        valid = vals.notna() & w_raw.notna() & (w_raw > 0)
+        num_cols[col] = vals.where(valid, 0.0) * w_raw.where(valid, 0.0)
+        den_cols[col] = w_raw.where(valid, 0.0)
+
+    num_df = pd.concat([base, pd.DataFrame(num_cols, index=df.index)], axis=1)
+    den_df = pd.concat([base, pd.DataFrame(den_cols, index=df.index)], axis=1)
+
+    num_g = num_df.groupby(group_cols, as_index=False, observed=True)[available].sum()
+    den_g = den_df.groupby(group_cols, as_index=False, observed=True)[available].sum()
+
+    out = num_g[group_cols].copy()
     for col in available:
-        grouped[col] = grouped[col] / denom
-    return grouped.drop(columns=[weight_col])
+        denom = den_g[col].replace(0.0, np.nan)
+        out[col] = num_g[col] / denom
+    return out
+
+
+def aggregation_label(weighted: bool, metric_key: str | None = None) -> str:
+    """Return an accurate human-readable description of the aggregation method."""
+    is_med = bool(metric_key and METRIC_META.get(metric_key, {}).get("is_regional_median"))
+    if weighted:
+        if is_med:
+            return "Population-weighted avg of regional medians"
+        return "Population-weighted avg of regional values"
+    if is_med:
+        return "Unweighted mean of regional medians"
+    return "Unweighted regional mean"
 
 
 def format_metric(metric_key: str, value: float) -> str:

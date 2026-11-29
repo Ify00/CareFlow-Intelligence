@@ -9,52 +9,44 @@ pip install -r requirements.txt
 python -m streamlit run application/app.py
 ```
 
-Open `http://localhost:8501` in your browser.
+Open `http://localhost:8501` in your browser. The dashboard analyses historical and simulated healthcare records spanning **2018 Q1 to 2024 Q4** (latest available reporting period: **2024 Q4**).
 
 ---
 
 ## 2. Persistent Sidebar Controls
 
-All six dashboard tabs respond live to the left sidebar filters:
+All six dashboard tabs respond interactively to the left sidebar filters:
 
-1. **Time Horizon**
-   - **Quarter Range Slider**: Narrow the analysis anywhere between `2018 Q1` and `2024 Q4`.
-   - **Pandemic Phases**: Include or isolate `Pre-Pandemic`, `Acute Pandemic`, `Recovery`, and `Post-Pandemic` quarters.
-2. **Cohort & Geography**
-   - **Quick Country Preset**: One-click cohorts including *All 32 Countries*, *UK & High-Income Peers (19)*, *G7 + Nordic Benchmark (11)*, *OECD Members (21)*, *EU Members + UK (11)*, *Low & Middle Income (13)*, *Beveridge Systems (12)*, and *Bismarck Systems (8)*.
-   - **Granular Filters**: Refine by WHO Region, World Bank Income Group, Healthcare Financing Model, or individual Countries.
-3. **Methodology**
-   - **Population-Weighted Averages** toggle: Switch between population-weighted rollups (recommended default) and simple regional means.
+1. **Time Horizon**: Select any quarter window between `2018 Q1` and `2024 Q4` and filter by pandemic phases (`Pre-Pandemic`, `Acute Pandemic`, `Recovery`, `Post-Pandemic`).
+2. **Cohort & Country Selection**: Choose from 8 quick presets (e.g., *All 32 Dataset Countries*, *UK & High-Income Peers (19)*, *EU Members + UK (11)*, *OECD Members (21)*) or combine WHO Region, Income Group, Healthcare Model, and individual country selectors.
+3. **Aggregation Method**: Toggle between **Population-Weighted Regional Average** (weighted by `population_thousands`) and **Unweighted Regional Mean**.
+   - *Note:* For `elective_wait_weeks`, weighted rollups represent a **population-weighted average of regional median waiting times** (not a true national patient-level median), and weighted regional rates do not recreate pooled patient-level denominators.
 
 ---
 
 ## 3. Navigating the Six Analytical Tabs
 
 ### Tab 1 — 📊 Executive Command
-- **Headline KPI Grid (6 cards)**: Shows latest selected quarter values alongside color-coded deltas versus the selected cohort's **Pre-Pandemic (2018 Q1–2020 Q1)** baseline (green = favorable shift, red = unfavorable shift).
-- **Live Insight Cards (4 cards)**: Automatically highlight the highest-strain system, most resilient system, post-pandemic elective wait shift, and Q4 workforce burnout hotspot for your active filter set.
-- **Global Footprint**: Interactive ISO-3 choropleth map paired with a Top-12 horizontal ranking bar chart; choose any performance, strain, or workforce metric and toggle *Latest Selected Quarter* vs. *Selected Period Average*.
-- **Pandemic Phase Trajectory**: Dual side-by-side quarterly line charts with shaded phase bands (`Pre`, `Acute`, `Recov.`, `Post`), grouped by Income Group, Healthcare Model, WHO Region, or Top Countries.
+- **Headline KPI Grid (6 cards)** & **Dynamic Dashboard Insights (4 cards)** calculated directly from the active filtered data, showing the latest selected quarter (and latest Q4 workforce survey) versus the cohort's Pre-Pandemic baseline.
+- **32-Country Comparative Healthcare Map**: Visualises the 32 reference countries in this dataset (unshaded nations are outside the dataset) alongside a Top-12 ranking bar chart.
+- **Historical Pandemic Phase Trajectory**: Dual quarterly line charts with shaded phase bands (`Pre`, `Acute`, `Recov.`, `Post`).
 
 ### Tab 2 — 🇬🇧 UK & Global Benchmarking
-- Pick any **Focus Country** (defaults to **United Kingdom**) and compare it against *Same Income Group*, *Same Healthcare Model*, *OECD Members*, *EU Members*, or *All Other Selected Countries*.
-- Inspect the **6-Dimension Resilience Profile** radar chart, multi-quarter peer overlay, **Pre- vs. Post-Pandemic dumbbell shift chart**, and **Healthcare Financing Model boxplot**.
+- Compare a **Focus Country** (defaults to United Kingdom) against selectable peer cohorts across the **5-Pillar Relative Comparison Profile** (*Emergency & Elective Access*, *Hospital Capacity*, *Clinical Quality*, *Workforce Density*, *Workforce Wellbeing*).
+- Healthcare expenditure per capita is displayed independently as a financial context metric and excluded from the radar so higher spend does not automatically inflate a country's comparative score.
+- Expand **Weighted vs. Unweighted Aggregation Comparison** to compare both rollup methods side by side.
 
 ### Tab 3 — 🏥 Hospital Operations & Strain
-- **ICU Occupancy vs. ED 4-Hr Access Quadrant**: Bubble size reflects country population; dashed reference lines mark `85% ICU Strain` and `76% ED Benchmark`.
-- **Bed Capacity vs. Elective Wait Backlog**: Bubble size reflects Average Length of Stay with a fitted OLS trendline and Pearson $r$.
-- **Regional Sub-System Drill-Down**: Select any country to inspect its constituent health regions (`GBR-R01`–`GBR-R12`, etc.) via a quarter-by-quarter heatmap and sortable scorecard.
+- Inspect the **Project-Defined Operational Strain Index (0–100)** (expand the info box for exact weights and limitations — it is a comparative decision-support index, not a clinically validated risk score).
+- Analyse ICU occupancy vs. ED 4-hr compliance, bed capacity vs. average regional elective waits, and drill into **212 simulated regional health systems** (fictional sub-national identifiers, not real administrative regions).
 
 ### Tab 4 — 👩‍⚕️ Workforce & Burnout
-- Tracks annual Q4 staff survey KPIs (`Doctors / 1k`, `Nurses / 1k`, `Vacancy Rate`, `Burnout Index`, `Int'l Recruit %`) from 2018–2024.
-- **Workforce-to-Outcome Explorer**: Pair any workforce driver against any hospital outcome at *Country-Year* or *All Regions* granularity with live Pearson $r$, $R^2$, and OLS trendline.
-- **Foreign-Trained Doctor Reliance**: Ranks systems by share of physicians trained abroad.
+- Tracks **annual Q4 staff survey** indicators (`2018–2024 Q4`; 1 survey per year, not quarterly).
+- Displays the recalculated **Vacancy Rate vs. Burnout Index observational association** (`r = +0.580` across all 1,484 Q4 records — labelled as an association, not causal proof), cross-indicator Q4 scatter plots, and foreign-trained doctor shares.
 
 ### Tab 5 — 🧬 Disease Burden & Spend
-- **Spend vs. Outcomes Frontier**: Compare `Health Spend / Capita (USD)` (with optional log-scale toggle) against access, strain, or mortality indicators.
-- **Respiratory Illness Surge**: Tracks the COVID-19 respiratory consultation wave across income groups.
-- **Chronic Burden & Correlation Matrix**: Ranks chronic indicators (with inline crude vs. age-adjusted caveats) alongside a full 11×11 Pearson correlation heatmap.
+- Pairs **Healthcare Spend / Capita** (independent financial indicator) against operational outcomes, tracks quarterly respiratory consultations, displays an explicit **measurement definition box** for each chronic disease indicator (`Crude all-age` vs. `Age-adjusted 20–79`, plus cancer screening/diagnosis/age/reporting caveats), and shows an interactive Q4-matched Pearson correlation heatmap.
 
 ### Tab 6 — 🎛️ What-If Simulator & Data
-- **What-If Capacity & Workforce Simulator**: Select any country's 2024 Q4 baseline and adjust six policy sliders (`Δ Beds/1k`, `Δ Doctors/1k`, `Δ Nurses/1k`, `Δ Vacancy Rate`, `Δ Burnout Index`, `Δ Health Spend %`) to inspect projected shifts across ED 4-hr compliance, elective waits, ICU occupancy, and 30-day readmissions (with transparent model $R^2$).
-- **Interactive Data Explorer & CSV Export**: Browse filtered Performance, Workforce, Country, or Health System tables, download CSV slices with one click, and expand the embedded `DATA_DICTIONARY.md`.
+- **Bounded What-If Scenario Simulator**: Start from any country's **2024 Q4** baseline and adjust physically bounded sliders (no negative beds/staff or out-of-range percentages). The app flags out-of-range extrapolations, displays **Ridge Regression ($\alpha = 1.5$)** validation metrics (**5-Fold GroupKFold by `system_id`**, **Chronological Holdout `2018–2022 → 2023–2024`**, and **Training $R^2$** separately, preserving negative $R^2$), and frames all outputs as exploratory observational scenarios.
+- **Data Explorer & CSV Export**: Choose between **Curated Performance Data Export (17 selected fields)**, **Full Merged Performance Dataset Export (all 35 fields)**, **Annual Q4 Workforce Survey Export**, **Country Reference Table (32)**, and **Simulated Health System Regions (212)**, plus the embedded `DATA_DICTIONARY.md`.

@@ -1,4 +1,4 @@
-"""CareFlow Intelligence — Global & UK Health System Performance Analytics Platform."""
+"""CareFlow Intelligence — 32-Country & UK Health System Performance Analytics Platform."""
 
 from __future__ import annotations
 
@@ -17,23 +17,29 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from analytics import (
+    INPUT_PHYSICAL_BOUNDS,
+    RADAR_DIMENSIONS,
+    RIDGE_ALPHA,
     compute_ols_line,
     compute_phase_comparison,
     compute_radar_profile,
+    compute_workforce_association,
     fit_what_if_models,
+    format_input_val,
     generate_executive_insights,
     predict_what_if,
 )
 from data_loader import (
-    AREA_ORDER,
     INCOME_ORDER,
     METRIC_META,
     MODEL_ORDER,
     PERFORMANCE_METRICS,
     PHASE_COLORS,
     PHASE_ORDER,
+    STRAIN_WEIGHTS,
     WORKFORCE_METRICS,
     aggregate_metrics,
+    aggregation_label,
     format_metric,
     get_phase_bounds,
     load_all_data,
@@ -62,12 +68,12 @@ CUSTOM_CSS = """
         color: #F8FAFC;
         padding: 1.35rem 1.75rem;
         border-radius: 14px;
-        margin-bottom: 1.1rem;
+        margin-bottom: 0.9rem;
         box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12);
     }
     .cf-hero h1 {
         margin: 0 0 0.25rem 0;
-        font-size: 1.75rem;
+        font-size: 1.72rem;
         font-weight: 700;
         letter-spacing: -0.02em;
         color: #FFFFFF;
@@ -75,7 +81,7 @@ CUSTOM_CSS = """
     .cf-hero p {
         margin: 0;
         color: #CBD5E1;
-        font-size: 0.94rem;
+        font-size: 0.92rem;
     }
     .cf-pill-row {
         display: flex;
@@ -89,8 +95,17 @@ CUSTOM_CSS = """
         color: #E2E8F0;
         padding: 0.2rem 0.65rem;
         border-radius: 999px;
-        font-size: 0.76rem;
+        font-size: 0.75rem;
         font-weight: 500;
+    }
+    .cf-pill-sdg {
+        background: rgba(13, 148, 136, 0.35);
+        border: 1px solid rgba(94, 234, 212, 0.45);
+        color: #CCFBF1;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
     }
     .cf-kpi-grid {
         display: grid;
@@ -173,10 +188,22 @@ CUSTOM_CSS = """
         background: #F1F5F9;
         border: 1px solid #CBD5E1;
         border-radius: 8px;
-        padding: 0.55rem 0.9rem;
+        padding: 0.6rem 0.95rem;
         font-size: 0.79rem;
         color: #475569;
+        margin-bottom: 0.55rem;
+        line-height: 1.42;
+    }
+    .cf-sdg-box {
+        background: #F0FDFA;
+        border: 1px solid #99F6E4;
+        border-left: 4px solid #0D9488;
+        border-radius: 8px;
+        padding: 0.6rem 0.95rem;
+        font-size: 0.79rem;
+        color: #134E4A;
         margin-bottom: 0.9rem;
+        line-height: 1.42;
     }
     div[data-testid="stTabs"] button[role="tab"] {
         font-weight: 600;
@@ -314,6 +341,7 @@ integrated_q4_df = data["integrated_q4"]
 
 all_quarters = dates_df["year_quarter"].tolist()
 quarter_to_id = dict(zip(dates_df["year_quarter"], dates_df["date_id"]))
+latest_dataset_quarter = all_quarters[-1]
 
 
 # ---------------------------------------------------------------------------
@@ -321,7 +349,7 @@ quarter_to_id = dict(zip(dates_df["year_quarter"], dates_df["date_id"]))
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.markdown("### 🏥 CareFlow Intelligence")
-    st.caption("Global & UK Health System Analytics · 2018–2024")
+    st.caption(f"32-Country & UK Historical Analysis · 2018 Q1–{latest_dataset_quarter}")
     st.divider()
 
     st.markdown("#### 1. Time Horizon")
@@ -336,11 +364,11 @@ with st.sidebar:
         default=PHASE_ORDER,
     )
 
-    st.markdown("#### 2. Cohort & Geography")
+    st.markdown("#### 2. Cohort & Country Selection")
     preset = st.selectbox(
         "Quick Country Preset",
         options=[
-            "All 32 Countries",
+            "All 32 Dataset Countries",
             "UK & High-Income Peers (19)",
             "G7 + Nordic Benchmark (11)",
             "OECD Members (21)",
@@ -357,7 +385,6 @@ with st.sidebar:
     sel_income = st.multiselect("Income Group", options=INCOME_ORDER, default=INCOME_ORDER)
     sel_models = st.multiselect("Healthcare Model", options=MODEL_ORDER, default=MODEL_ORDER)
 
-    # Determine preset country list
     if preset == "UK & High-Income Peers (19)":
         preset_countries = countries_df[countries_df["income_group"] == "High income"]["country_name"].tolist()
     elif preset == "G7 + Nordic Benchmark (11)":
@@ -402,16 +429,23 @@ with st.sidebar:
         default=eligible_countries,
     )
 
-    st.markdown("#### 3. Methodology")
+    st.markdown("#### 3. Aggregation Method")
     weighted_agg = st.toggle(
-        "Population-Weighted Averages",
+        "Population-Weighted Regional Average",
         value=True,
-        help="Weights health system regions by population_thousands when rolling up to country or cohort averages.",
+        help=(
+            "Weights simulated regional records by `population_thousands`. Note: a population-weighted "
+            "average of regional medians (e.g., elective waiting weeks) is not a true national median, "
+            "and weighted regional rates do not recreate pooled patient-level denominators."
+        ),
+    )
+    st.caption(
+        f"**Active Rollup:** {aggregation_label(weighted_agg)}"
     )
     st.divider()
     st.caption(
-        f"**Active Scope:** {len(sel_countries)} countries · "
-        f"{q_start} → {q_end}"
+        f"**Active Scope:** {len(sel_countries)} / 32 countries · {q_start} → {q_end} "
+        f"(Latest available data: **{latest_dataset_quarter}**)"
     )
 
 # Apply global filters
@@ -441,7 +475,7 @@ dates_f = dates_df[
 ].copy()
 
 # ---------------------------------------------------------------------------
-# Hero Banner & Synthetic Data Notice
+# Hero Banner, Historical/Synthetic Notice & SDG 12 Alignment
 # ---------------------------------------------------------------------------
 n_regions_active = int(perf_f["system_id"].nunique()) if not perf_f.empty else 0
 n_quarters_active = int(perf_f["date_id"].nunique()) if not perf_f.empty else 0
@@ -454,14 +488,15 @@ total_pop_m = (
 st.markdown(
     f"""
     <div class="cf-hero">
-        <h1>🏥 CareFlow Intelligence — Health System Performance & Resilience</h1>
-        <p>Decision-intelligence platform tracking hospital capacity, emergency access, elective backlogs, workforce burnout, disease burden, and spending across UK & global health systems (2018–2024).</p>
+        <h1>🏥 CareFlow Intelligence — Health System Performance & Operational Efficiency</h1>
+        <p>Historical & simulated decision-support platform analysing hospital capacity, emergency delays, elective waits, avoidable readmissions, workforce burnout, disease burden, and expenditure across 32 reference countries (2018 Q1–{latest_dataset_quarter}).</p>
         <div class="cf-pill-row">
-            <span class="cf-pill">🌍 {len(sel_countries)} / 32 Countries</span>
-            <span class="cf-pill">🏥 {n_regions_active} / 212 Health Regions</span>
-            <span class="cf-pill">📅 {n_quarters_active} Quarters ({q_start} – {q_end})</span>
-            <span class="cf-pill">👥 {total_pop_m:,.1f}M Covered Population</span>
-            <span class="cf-pill">⚖️ {'Population-Weighted' if weighted_agg else 'Unweighted Regional Mean'}</span>
+            <span class="cf-pill">🌍 {len(sel_countries)} / 32 Reference Countries</span>
+            <span class="cf-pill">🏥 {n_regions_active} / 212 Simulated Regions</span>
+            <span class="cf-pill">📅 {n_quarters_active} Quarters (Latest: {latest_dataset_quarter})</span>
+            <span class="cf-pill">👥 {total_pop_m:,.1f}M Reference Population</span>
+            <span class="cf-pill">⚖️ {'Pop.-Weighted Regional Avg' if weighted_agg else 'Unweighted Regional Mean'}</span>
+            <span class="cf-pill-sdg">♻️ SDG 12: Operational Resource Efficiency</span>
         </div>
     </div>
     """,
@@ -469,23 +504,28 @@ st.markdown(
 )
 
 st.markdown(
-    """
+    f"""
     <div class="cf-disclaimer">
-        <strong>Dataset Note:</strong> Synthetic training dataset (2018 Q1–2024 Q4) anchored to realistic country scales; fictional regional splits.
-        <em>Mortality, cardiovascular prevalence, and cancer incidence are crude all-age rates</em> (older populations show higher levels), whereas <em>diabetes prevalence (20–79) is age-adjusted</em>.
-        Eastern Mediterranean (Egypt) and South-East Asia (India) contain one country each.
+        <strong>Historical & Synthetic Data Notice:</strong> This dashboard analyses historical and simulated records ending in <strong>{latest_dataset_quarter}</strong> (not live hospital monitoring). Regional health-system records (212 synthetic regions) do not represent real states, provinces, or administrative boundaries.
+        <em>Population-weighted averages of regional medians</em> (such as elective waiting weeks) are not true national patient-level medians, and weighted regional rates do not recreate pooled patient-level statistics.
+        <em>Mortality, cardiovascular prevalence, and cancer incidence are crude all-age rates</em>, whereas <em>diabetes prevalence (20–79) is age-adjusted</em>. Eastern Mediterranean (Egypt) and South-East Asia (India) each contain one country.
+    </div>
+    <div class="cf-sdg-box">
+        <strong>SDG 12 Alignment (Responsible Consumption &amp; Production):</strong> CareFlow Intelligence supports SDG 12 through healthcare operational efficiency and resource-use decision support—tracking operational inefficiency proxies including avoidable 30-day readmissions, prolonged length of stay, emergency department delays, hospital capacity pressure, workforce shortages/burnout, and healthcare expenditure. <strong>The supplied dataset does not directly measure physical medical waste, medicine expiry, procurement volumes or carbon emissions.</strong>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 if perf_f.empty:
-    st.warning("No records match the current sidebar filters. Please widen your country, phase, or quarter selection.")
+    st.warning(
+        "No records match the current sidebar filters. Please widen your country, pandemic phase, or quarter selection."
+    )
     st.stop()
 
 
 # ---------------------------------------------------------------------------
-# Six Analytical Tabs
+# Six Analytical Tabs (Existing Structure Preserved)
 # ---------------------------------------------------------------------------
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
     [
@@ -503,7 +543,6 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
 # TAB 1: EXECUTIVE COMMAND CENTER
 # ===========================================================================
 with tab1:
-    # Compute latest-quarter KPIs vs Pre-Pandemic baseline for selected countries
     latest_did = int(perf_f["date_id"].max())
     latest_label = str(perf_f.loc[perf_f["date_id"] == latest_did, "year_quarter"].iloc[0])
     latest_perf = perf_f[perf_f["date_id"] == latest_did]
@@ -531,11 +570,16 @@ with tab1:
             pre_work_cohort["burnout_index"],
             pre_work_cohort["population_thousands"] if weighted_agg else None,
         )
+        wf_period_txt = f"Annual Q4 Workforce Survey: **{latest_wy} Q4**"
     else:
-        latest_wy = 2024
         burnout_cur, burnout_pre = float("nan"), float("nan")
+        wf_period_txt = "Annual Q4 Workforce Survey: **No Q4 inside selected range**"
 
-    st.caption(f"Headline KPIs show **{latest_label}** (Workforce: **Q4 {latest_wy}**) compared against the selected cohort's **Pre-Pandemic (2018 Q1–2020 Q1)** baseline.")
+    st.caption(
+        f"Headline KPIs show **{latest_label}** ({wf_period_txt}; latest dataset period: **{latest_dataset_quarter}**) "
+        f"using **{aggregation_label(weighted_agg)}** compared against the selected cohort's **Pre-Pandemic (2018 Q1–2020 Q1)** baseline. "
+        f"*Elective Wait represents the {aggregation_label(weighted_agg, 'elective_wait_weeks').lower()}.*"
+    )
     render_kpi_grid(
         [
             ("ed_4hr_pct", weighted_mean(latest_perf["ed_4hr_pct"], w_cur), weighted_mean(pre_perf_cohort["ed_4hr_pct"], w_pre), "vs Pre-Pandemic"),
@@ -543,11 +587,11 @@ with tab1:
             ("icu_occupancy_pct", weighted_mean(latest_perf["icu_occupancy_pct"], w_cur), weighted_mean(pre_perf_cohort["icu_occupancy_pct"], w_pre), "vs Pre-Pandemic"),
             ("excess_mortality_per_100k", weighted_mean(latest_perf["excess_mortality_per_100k"], w_cur), weighted_mean(pre_perf_cohort["excess_mortality_per_100k"], w_pre), "vs Pre-Pandemic"),
             ("health_spend_per_capita_usd", weighted_mean(latest_perf["health_spend_per_capita_usd"], w_cur), weighted_mean(pre_perf_cohort["health_spend_per_capita_usd"], w_pre), "vs Pre-Pandemic"),
-            ("burnout_index", burnout_cur, burnout_pre, "vs 2018–19"),
+            ("burnout_index", burnout_cur, burnout_pre, "vs 2018–19 Q4"),
         ]
     )
 
-    # Automated Dynamic Insights Strip
+    # Dynamic Dashboard Insights computed directly from filtered data
     insights = generate_executive_insights(perf_f, work_f, perf_df, weighted=weighted_agg)
     if insights:
         ins_html = "".join(
@@ -562,11 +606,11 @@ with tab1:
 
     st.markdown("---")
 
-    # Row 2: Global Choropleth Map + Country Ranking Bar
+    # Row 2: 32-Country Comparative Healthcare Map + Country Ranking Bar
     c_map_ctrl1, c_map_ctrl2 = st.columns([2, 1])
     with c_map_ctrl1:
         map_metric = st.selectbox(
-            "Global Footprint Metric",
+            "32-Country Comparative Map Indicator",
             options=PERFORMANCE_METRICS + WORKFORCE_METRICS,
             index=PERFORMANCE_METRICS.index("strain_index"),
             format_func=lambda k: METRIC_META[k]["label"],
@@ -583,7 +627,7 @@ with tab1:
     is_wf_metric = METRIC_META[map_metric]["table"] == "workforce"
     src_df = work_f if is_wf_metric else perf_f
     if src_df.empty:
-        st.info("No data available for this metric in the selected date window.")
+        st.info("No data available for this indicator in the selected quarter window (workforce data is collected annually in Q4 only).")
     else:
         if map_period == "Latest Selected Quarter":
             snap_id = src_df["date_id"].max()
@@ -599,6 +643,7 @@ with tab1:
             [map_metric],
             weighted=weighted_agg,
         )
+        agg_desc_map = aggregation_label(weighted_agg, map_metric)
 
         higher_better = METRIC_META[map_metric]["higher_is_better"]
         if higher_better is True:
@@ -622,9 +667,11 @@ with tab1:
                     "healthcare_model": True,
                     map_metric: ":.2f",
                 },
-                labels={map_metric: METRIC_META[map_metric]["short"]},
+                labels={
+                    map_metric: f"{METRIC_META[map_metric]['short']} ({METRIC_META[map_metric]['unit']})",
+                },
                 color_continuous_scale=color_scale,
-                title=f"Global Distribution: {METRIC_META[map_metric]['short']} ({snap_label})",
+                title=f"32-Country Comparative Healthcare Map: {METRIC_META[map_metric]['short']} ({snap_label})",
             )
             fig_map.update_geos(
                 showframe=False,
@@ -639,6 +686,10 @@ with tab1:
                 coloraxis_colorbar=dict(thickness=12, len=0.72),
             )
             st.plotly_chart(fig_map, width="stretch")
+            st.caption(
+                f"Coverage: **{len(map_agg)} of 32** reference countries in this dataset (unshaded countries are outside the 32-country dataset). "
+                f"Aggregation: *{agg_desc_map}*. {METRIC_META[map_metric]['note']}"
+            )
 
         with col_rank:
             ascending = True if higher_better is True else False
@@ -651,8 +702,8 @@ with tab1:
                 orientation="h",
                 color_discrete_sequence=PALETTE,
                 category_orders={"income_group": INCOME_ORDER},
-                title=f"Top 12 Countries — {METRIC_META[map_metric]['short']} ({snap_label})",
-                labels={map_metric: METRIC_META[map_metric]["label"], "country_name": ""},
+                title=f"Top 12 ({METRIC_META[map_metric]['short']}, {snap_label})",
+                labels={map_metric: f"{METRIC_META[map_metric]['short']} ({METRIC_META[map_metric]['unit']})", "country_name": ""},
             )
             style_fig(fig_rank, height=430)
             st.plotly_chart(fig_rank, width="stretch")
@@ -660,7 +711,7 @@ with tab1:
     st.markdown("---")
 
     # Row 3: Pandemic Phase Trajectory Explorer
-    st.subheader("Pandemic Phase Trajectory (2018 Q1 – 2024 Q4)")
+    st.subheader("Historical Pandemic Phase Trajectory (2018 Q1 – 2024 Q4)")
     tc1, tc2, tc3 = st.columns([2, 2, 2])
     with tc1:
         ts_metric_1 = st.selectbox(
@@ -713,6 +764,7 @@ with tab1:
     col_ts1, col_ts2 = st.columns(2)
     for col, mk in [(col_ts1, ts_metric_1), (col_ts2, ts_metric_2)]:
         with col:
+            agg_txt = aggregation_label(weighted_agg, mk)
             fig_ts = px.line(
                 ts_agg,
                 x="year_quarter",
@@ -720,12 +772,12 @@ with tab1:
                 color=ts_group_by,
                 markers=True,
                 color_discrete_sequence=PALETTE,
-                title=f"{METRIC_META[mk]['label']} Across Pandemic Phases",
-                labels={"year_quarter": "Quarter", mk: METRIC_META[mk]["label"]},
+                title=f"{METRIC_META[mk]['short']} ({agg_txt})",
+                labels={"year_quarter": "Quarter", mk: f"{METRIC_META[mk]['short']} ({METRIC_META[mk]['unit']})"},
             )
             add_phase_shading(fig_ts, dates_f)
             fig_ts.update_xaxes(tickangle=-45, nticks=10)
-            style_fig(fig_ts, height=400)
+            style_fig(fig_ts, height=415)
             st.plotly_chart(fig_ts, width="stretch")
 
 
@@ -733,7 +785,7 @@ with tab1:
 # TAB 2: UK & GLOBAL PEER BENCHMARKING
 # ===========================================================================
 with tab2:
-    st.subheader("Focus Country vs. Global Peer Cohorts")
+    st.subheader("Focus Country vs. 32-Country Peer Cohorts")
     available_focus = sorted(perf_f["country_name"].unique().tolist())
     default_focus_idx = (
         available_focus.index("United Kingdom") if "United Kingdom" in available_focus else 0
@@ -753,8 +805,8 @@ with tab2:
             options=[
                 "Same Income Group",
                 "Same Healthcare Model",
-                "OECD Members",
-                "EU Members",
+                "OECD Members (21)",
+                "EU Members (10)",
                 "All Other Selected Countries",
             ],
             index=0,
@@ -780,27 +832,43 @@ with tab2:
             (countries_df["healthcare_model"] == f_row["healthcare_model"])
             & (countries_df["country_name"] != focus_country)
         ]["country_name"].tolist()
-    elif peer_mode == "OECD Members":
+    elif peer_mode == "OECD Members (21)":
         peer_list = countries_df[
             countries_df["is_oecd_member"] & (countries_df["country_name"] != focus_country)
         ]["country_name"].tolist()
-    elif peer_mode == "EU Members":
+    elif peer_mode == "EU Members (10)":
         peer_list = countries_df[
             countries_df["is_eu_member"] & (countries_df["country_name"] != focus_country)
         ]["country_name"].tolist()
     else:
         peer_list = [c for c in sel_countries if c != focus_country]
 
+    # Independent Financial Indicator Context (kept separate from the operational radar)
+    sub_all_time = perf_df[perf_df["date_id"].between(id_start, id_end)].copy()
+    f_spend_w = weighted_mean(
+        sub_all_time[sub_all_time["country_name"] == focus_country]["health_spend_per_capita_usd"],
+        sub_all_time[sub_all_time["country_name"] == focus_country]["population_thousands"] if weighted_agg else None,
+    )
+    p_spend_w = weighted_mean(
+        sub_all_time[sub_all_time["country_name"].isin(peer_list)]["health_spend_per_capita_usd"],
+        sub_all_time[sub_all_time["country_name"].isin(peer_list)]["population_thousands"] if weighted_agg else None,
+    )
+
     st.caption(
         f"**{focus_country}** ({f_row['who_region']} · {f_row['income_group']} · {f_row['healthcare_model']} · "
-        f"Pop: {f_row['population_millions']:.1f}M) benchmarked against **{len(peer_list)} peer countries** ({peer_mode})."
+        f"Ref. Pop: {f_row['population_millions']:.1f}M) benchmarked against **{len(peer_list)} peer countries** ({peer_mode}) "
+        f"within the 32-country dataset. **Independent Financial Context ({q_start}–{q_end}):** "
+        f"{focus_country} Spend/Capita = **${f_spend_w:,.0f}** vs. {peer_mode} = **${p_spend_w:,.0f}** "
+        f"*(expenditure is displayed separately and excluded from the operational radar below)*."
     )
 
     col_radar, col_trend = st.columns([2, 3])
     with col_radar:
+        radar_perf_slice = perf_df[perf_df["date_id"].between(id_start, id_end)]
+        radar_work_slice = work_df[work_df["date_id"].between(id_start, id_end)]
         radar_df = compute_radar_profile(
-            perf_df[perf_df["date_id"].between(id_start, id_end)],
-            work_df[work_df["date_id"].between(id_start, id_end)],
+            radar_perf_slice,
+            radar_work_slice,
             focus_country,
             peer_list,
             weighted=weighted_agg,
@@ -813,7 +881,7 @@ with tab2:
             for series_name, col_key, color, fill in [
                 (focus_country, "Focus", "#0D9488", "rgba(13, 148, 136, 0.22)"),
                 (f"{peer_mode} Mean", "Peer Cohort Mean", "#1D4ED8", "rgba(29, 78, 216, 0.10)"),
-                ("Global Mean (32)", "Global Mean", "#94A3B8", "rgba(148, 163, 184, 0.05)"),
+                ("32-Country Mean", "32-Country Mean", "#94A3B8", "rgba(148, 163, 184, 0.05)"),
             ]:
                 vals = radar_df[col_key].tolist()
                 fig_rad.add_trace(
@@ -831,15 +899,23 @@ with tab2:
                     radialaxis=dict(visible=True, range=[0, 100], tickfont_size=10),
                     angularaxis=dict(tickfont_size=11),
                 ),
-                title="6-Dimension Resilience Profile (0–100)",
+                title=f"5-Pillar Relative Comparison Profile ({q_start}–{q_end})",
             )
             style_fig(fig_rad, height=440)
-            fig_rad.update_layout(margin=dict(l=70, r=70, t=92, b=38))
+            fig_rad.update_layout(margin=dict(l=72, r=72, t=92, b=38))
             st.plotly_chart(fig_rad, width="stretch")
 
+            with st.expander("ℹ️ How This Relative Radar Profile Is Calculated"):
+                st.markdown(
+                    f"""
+                    - **Project-Defined Relative Tool:** Scores (`0–100`, higher = more favourable) are min-max normalised **across all 32 countries in the dataset over the selected reporting window ({q_start}–{q_end})**. They represent relative standing within this synthetic dataset—**not an absolute international healthcare standard or clinically validated resilience score**.
+                    - **Why Spending Is Excluded:** Healthcare expenditure per capita is intentionally omitted so higher spending does not automatically inflate a country's score; spending is shown independently above and in Tab 5.
+                    """
+                )
+                for rd in RADAR_DIMENSIONS:
+                    st.markdown(f"- **{rd['plain_name']}**: {rd['formula']}")
+
     with col_trend:
-        # Focus country vs Peer cohort vs Global trajectory on selected metric
-        sub_all_time = perf_df[perf_df["date_id"].between(id_start, id_end)].copy()
         focus_ts = aggregate_metrics(
             sub_all_time[sub_all_time["country_name"] == focus_country],
             ["date_id", "year_quarter"],
@@ -862,9 +938,10 @@ with tab2:
             [bench_metric],
             weighted=weighted_agg,
         )
-        glob_ts["Group"] = "Global Mean (32)"
+        glob_ts["Group"] = "32-Country Mean"
 
         comp_ts = pd.concat([focus_ts, peer_ts, glob_ts], ignore_index=True).sort_values("date_id")
+        agg_txt_b = aggregation_label(weighted_agg, bench_metric)
         fig_comp = px.line(
             comp_ts,
             x="year_quarter",
@@ -874,15 +951,37 @@ with tab2:
             color_discrete_map={
                 focus_country: "#0D9488",
                 f"{peer_mode} Mean": "#1D4ED8",
-                "Global Mean (32)": "#94A3B8",
+                "32-Country Mean": "#94A3B8",
             },
-            title=f"{focus_country} vs Peers — {METRIC_META[bench_metric]['label']}",
-            labels={"year_quarter": "Quarter", bench_metric: METRIC_META[bench_metric]["label"]},
+            title=f"{focus_country} vs Peers — {METRIC_META[bench_metric]['short']} ({agg_txt_b})",
+            labels={"year_quarter": "Quarter", bench_metric: f"{METRIC_META[bench_metric]['short']} ({METRIC_META[bench_metric]['unit']})"},
         )
         add_phase_shading(fig_comp, dates_f)
         fig_comp.update_xaxes(tickangle=-45, nticks=10)
-        style_fig(fig_comp, height=430)
+        style_fig(fig_comp, height=440)
         st.plotly_chart(fig_comp, width="stretch")
+
+    # Side-by-side Weighted vs. Unweighted Transparency Table for Focus vs Peers
+    with st.expander(f"⚖️ Weighted vs. Unweighted Aggregation Comparison ({focus_country} vs. {peer_mode}, {q_start}–{q_end})"):
+        cmp_metrics = ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "beds_per_1000", "health_spend_per_capita_usd", "strain_index"]
+        f_sub = sub_all_time[sub_all_time["country_name"] == focus_country]
+        p_sub = sub_all_time[sub_all_time["country_name"].isin(peer_list)]
+        cmp_rows = []
+        for mk in cmp_metrics:
+            cmp_rows.append(
+                {
+                    "Indicator": METRIC_META[mk]["short"],
+                    "Unit": METRIC_META[mk]["unit"],
+                    f"{focus_country} (Pop.-Wtd)": round(weighted_mean(f_sub[mk], f_sub["population_thousands"]), 2),
+                    f"{focus_country} (Unweighted)": round(weighted_mean(f_sub[mk], None), 2),
+                    f"{peer_mode} (Pop.-Wtd)": round(weighted_mean(p_sub[mk], p_sub["population_thousands"]), 2),
+                    f"{peer_mode} (Unweighted)": round(weighted_mean(p_sub[mk], None), 2),
+                }
+            )
+        st.dataframe(pd.DataFrame(cmp_rows), width="stretch", hide_index=True)
+        st.caption(
+            "Population weighting weights simulated regions by `population_thousands`. For `Elective Wait`, both columns represent averages of regional medians (not true national patient-level medians)."
+        )
 
     st.markdown("---")
 
@@ -898,7 +997,6 @@ with tab2:
 
         if not phase_df.empty:
             phase_df = phase_df.sort_values("net_change_post_vs_pre", ascending=False)
-            # Show up to 16 countries (always include focus_country)
             if len(phase_df) > 16:
                 top_part = phase_df.head(8)
                 bot_part = phase_df.tail(7)
@@ -946,8 +1044,8 @@ with tab2:
                 )
             )
             fig_dumb.update_layout(
-                title=f"Pre- vs Post-Pandemic Structural Shift — {METRIC_META[bench_metric]['short']}",
-                xaxis_title=METRIC_META[bench_metric]["label"],
+                title=f"Pre- vs Post-Pandemic Shift — {METRIC_META[bench_metric]['short']} ({agg_txt_b})",
+                xaxis_title=f"{METRIC_META[bench_metric]['short']} ({METRIC_META[bench_metric]['unit']})",
                 yaxis_title="",
             )
             style_fig(fig_dumb, height=450)
@@ -969,8 +1067,8 @@ with tab2:
             hover_name="country_name",
             category_orders={"healthcare_model": MODEL_ORDER},
             color_discrete_sequence=PALETTE,
-            title=f"{METRIC_META[bench_metric]['short']} by Healthcare Financing Model",
-            labels={"healthcare_model": "", bench_metric: METRIC_META[bench_metric]["label"]},
+            title=f"{METRIC_META[bench_metric]['short']} by Financing Model",
+            labels={"healthcare_model": "", bench_metric: f"{METRIC_META[bench_metric]['short']} ({METRIC_META[bench_metric]['unit']})"},
         )
         fig_box.update_xaxes(tickangle=-25)
         fig_box.update_layout(showlegend=False)
@@ -982,7 +1080,22 @@ with tab2:
 # TAB 3: HOSPITAL OPERATIONS & CAPACITY STRAIN
 # ===========================================================================
 with tab3:
-    st.subheader("Emergency Access, ICU Pressure & Elective Backlog Dynamics")
+    st.subheader("Emergency Access, ICU Pressure & Operational Resource Efficiency")
+
+    with st.expander("ℹ️ About the Project-Defined Operational Strain Index (0–100)"):
+        st.markdown(
+            """
+            The **Project-Defined Operational Strain Index** is a comparative decision-support composite (**not a clinically validated healthcare risk score**).
+            **Higher scores indicate greater combined operational strain** across simulated regional health systems:
+            - **Normalisation:** Each component is min-max scaled against its 2nd–98th percentile across all 5,936 region-quarters and clipped to `[0, 1]`.
+            - **Component Weights:**
+            """
+        )
+        for _, (comp_label, comp_w) in STRAIN_WEIGHTS.items():
+            st.markdown(f"  - **{comp_label}**: `{int(comp_w * 100)}%`")
+        st.caption(
+            "Supports SDG 12 operational resource-efficiency monitoring via bed occupancy, ED delays, elective backlogs, and avoidable 30-day readmissions (does not measure physical medical waste or emissions)."
+        )
 
     op_c1, op_c2 = st.columns([2, 1])
     with op_c1:
@@ -1031,9 +1144,10 @@ with tab3:
             color=op_color_by,
             hover_name="country_name",
             text="country_name",
+            hover_data={"strain_index": ":.1f", "readmission_30d_pct": ":.1f", "avg_length_of_stay_days": ":.1f"},
             size_max=42,
             color_discrete_sequence=PALETTE,
-            title=f"ICU Occupancy vs. ED 4-Hr Access ({op_q_sel})",
+            title=f"ICU Occupancy vs. ED 4-Hr Compliance ({op_q_sel})",
             labels={
                 "icu_occupancy_pct": "ICU Bed Occupancy (%)",
                 "ed_4hr_pct": "ED 4-Hour Compliance (%)",
@@ -1041,7 +1155,7 @@ with tab3:
         )
         fig_quad.update_traces(textposition="top center", textfont_size=9)
         fig_quad.add_vline(
-            x=85, line_dash="dash", line_color="#E11D48", annotation_text="85% ICU Strain"
+            x=85, line_dash="dash", line_color="#E11D48", annotation_text="85% ICU Pressure"
         )
         fig_quad.add_hline(
             y=76, line_dash="dash", line_color="#D97706", annotation_text="76% ED Benchmark"
@@ -1058,16 +1172,17 @@ with tab3:
             color=op_color_by,
             hover_name="country_name",
             text="country_name",
+            hover_data={"avg_length_of_stay_days": ":.1f", "readmission_30d_pct": ":.1f"},
             size_max=34,
             color_discrete_sequence=PALETTE,
-            title=f"Bed Capacity vs. Elective Wait Backlog ({op_q_sel})",
+            title=f"Bed Capacity vs. Avg Regional Elective Wait ({op_q_sel})",
             labels={
                 "beds_per_1000": "Hospital Beds / 1,000 Population",
-                "elective_wait_weeks": "Median Elective Wait (Weeks)",
+                "elective_wait_weeks": "Avg Regional Median Elective Wait (Weeks)",
             },
         )
         fig_beds.update_traces(textposition="top center", textfont_size=9)
-        x_l, y_l, _, r_val, r2_val = compute_ols_line(
+        x_l, y_l, _, r_val, _ = compute_ols_line(
             op_country["beds_per_1000"], op_country["elective_wait_weeks"]
         )
         if len(x_l) > 0:
@@ -1076,7 +1191,7 @@ with tab3:
                     x=x_l,
                     y=y_l,
                     mode="lines",
-                    name=f"OLS Trend (r={r_val:.2f})",
+                    name=f"OLS Trend (r={r_val:+.2f})",
                     line=dict(color="#0F172A", dash="dot", width=2),
                 )
             )
@@ -1084,12 +1199,16 @@ with tab3:
         st.plotly_chart(fig_beds, width="stretch")
 
     st.markdown("---")
-    st.subheader("Regional Sub-System Drill-Down (212 Health System Regions)")
+    st.subheader("Simulated Sub-System Regional Drill-Down (212 Synthetic Regions)")
+    st.caption(
+        "**Synthetic Geography Note:** Regional identifiers (e.g., `GBR-R01`, `NGA-R01`) are fictional simulation units — "
+        "not real states, provinces, districts, or administrative boundaries. `area_type` sets regional population/hospital share only and carries no urban/rural rate gradient."
+    )
 
     dr_c1, dr_c2 = st.columns([2, 2])
     with dr_c1:
         drill_country = st.selectbox(
-            "Inspect Intra-Country Regional Dispersion",
+            "Inspect Intra-Country Simulated Regional Dispersion",
             options=sorted(perf_f["country_name"].unique().tolist()),
             index=(
                 sorted(perf_f["country_name"].unique().tolist()).index("United Kingdom")
@@ -1108,6 +1227,7 @@ with tab3:
                 "icu_occupancy_pct",
                 "beds_per_1000",
                 "readmission_30d_pct",
+                "avg_length_of_stay_days",
                 "excess_mortality_per_100k",
             ],
             format_func=lambda k: METRIC_META[k]["label"],
@@ -1125,8 +1245,8 @@ with tab3:
             color_continuous_scale=(
                 "Tealgrn" if METRIC_META[drill_metric]["higher_is_better"] else "YlOrRd"
             ),
-            title=f"{drill_country} Regions — {METRIC_META[drill_metric]['label']} Over Time",
-            labels=dict(x="Quarter", y="Health Region", color=METRIC_META[drill_metric]["short"]),
+            title=f"{drill_country} Simulated Regions — {METRIC_META[drill_metric]['short']} ({METRIC_META[drill_metric]['unit']})",
+            labels=dict(x="Quarter", y="Simulated Region ID", color=METRIC_META[drill_metric]["short"]),
         )
         fig_hm.update_xaxes(tickangle=-45)
         style_fig(fig_hm, height=410)
@@ -1144,27 +1264,28 @@ with tab3:
                     "ed_4hr_pct",
                     "elective_wait_weeks",
                     "icu_occupancy_pct",
+                    "readmission_30d_pct",
+                    "avg_length_of_stay_days",
                 ]
             ]
             .sort_values("strain_index", ascending=False)
             .rename(
                 columns={
-                    "system_code": "Region",
+                    "system_code": "Sim. Region",
                     "area_type": "Area",
                     "population_thousands": "Pop (k)",
-                    "hospitals_count": "Hospitals",
+                    "hospitals_count": "Hosp.",
                     "strain_index": "Strain",
                     "ed_4hr_pct": "ED 4hr %",
                     "elective_wait_weeks": "Wait (wks)",
                     "icu_occupancy_pct": "ICU %",
+                    "readmission_30d_pct": "Readm %",
+                    "avg_length_of_stay_days": "LOS (d)",
                 }
             )
         )
-        st.markdown(f"**{drill_country} Regional Scorecard ({op_q_sel})**")
-        st.dataframe(reg_summary, width="stretch", hide_index=True, height=340)
-        st.caption(
-            "Per the data dictionary, `area_type` sets regional population and hospital share only; rates carry no urban/rural gradient."
-        )
+        st.markdown(f"**{drill_country} Simulated Regional Scorecard ({op_q_sel})**")
+        st.dataframe(reg_summary, width="stretch", hide_index=True, height=345)
 
 
 # ===========================================================================
@@ -1172,9 +1293,17 @@ with tab3:
 # ===========================================================================
 with tab4:
     if work_f.empty:
-        st.warning("No annual Q4 workforce survey records fall inside the selected quarter range.")
+        st.warning(
+            "No annual Q4 workforce survey records fall inside the selected quarter range. "
+            "Workforce data is collected once per year in Q4 (2018 Q4–2024 Q4)."
+        )
     else:
-        st.subheader("Annual Staff Survey (Q4, 2018–2024) & Care Impact")
+        st.subheader("Annual Q4 Staff Survey (2018–2024) & Observational Care Associations")
+        st.info(
+            "**Measurement Frequency Note:** Workforce metrics come from an **annual Q4 staff survey** "
+            "(1 observation per simulated region per year, `1,484` total records), whereas hospital performance metrics "
+            "are recorded quarterly (`5,936` records). All cross-table workforce–performance comparisons below are matched strictly on **Q4 quarters only**."
+        )
 
         latest_yr = int(work_f["survey_year"].max())
         w_lat = work_f[work_f["survey_year"] == latest_yr]
@@ -1186,12 +1315,21 @@ with tab4:
 
         render_kpi_grid(
             [
-                (mk, weighted_mean(w_lat[mk], wt_l), weighted_mean(w_base[mk], wt_b), "vs 2018–19")
+                (mk, weighted_mean(w_lat[mk], wt_l), weighted_mean(w_base[mk], wt_b), "vs 2018–19 Q4")
                 for mk in WORKFORCE_METRICS
             ]
         )
 
-        st.markdown("")
+        # Explicit Vacancy-Burnout Observational Association Callout (Recalculated from Active Data)
+        vb_active = compute_workforce_association(work_f, "vacancy_rate_pct", "burnout_index")
+        vb_full = compute_workforce_association(work_df, "vacancy_rate_pct", "burnout_index")
+        if not np.isnan(vb_active["r"]):
+            st.caption(
+                f"**Observational Association (Vacancy Rate vs. Burnout Index):** Across the active filtered Q4 survey records "
+                f"(n = {vb_active['n']:,}, {vb_active['year_min']}–{vb_active['year_max']} Q4), Pearson **r = {vb_active['r']:+.3f}** "
+                f"(R² = {vb_active['r2']:.3f}; full 32-country dataset n = {vb_full['n']:,}: **r = {vb_full['r']:+.3f}**). "
+                f"*This reflects a positive observational association in annual Q4 survey data and does not establish direct causation.*"
+            )
 
         col_wf1, col_wf2 = st.columns(2)
         with col_wf1:
@@ -1210,7 +1348,7 @@ with tab4:
                 markers=True,
                 category_orders={"income_group": INCOME_ORDER},
                 color_discrete_sequence=PALETTE,
-                title="Staff Burnout Index Trajectory (2018–2024)",
+                title=f"Staff Burnout Index Trajectory (Annual Q4, {aggregation_label(weighted_agg)})",
                 labels={"survey_year": "Survey Year (Q4)", "burnout_index": "Burnout Index (0–100)"},
             )
             style_fig(fig_burn, height=390)
@@ -1225,28 +1363,29 @@ with tab4:
                 markers=True,
                 category_orders={"income_group": INCOME_ORDER},
                 color_discrete_sequence=PALETTE,
-                title="Clinical Vacancy Rate Trajectory (2018–2024)",
+                title=f"Clinical Vacancy Rate Trajectory (Annual Q4, {aggregation_label(weighted_agg)})",
                 labels={"survey_year": "Survey Year (Q4)", "vacancy_rate_pct": "Vacancy Rate (%)"},
             )
             style_fig(fig_vac, height=390)
             st.plotly_chart(fig_vac, width="stretch")
 
         st.markdown("---")
-        st.subheader("Linking Workforce Strain to Hospital Outcomes (Q4 Integrated)")
+        st.subheader("Observational Associations: Annual Q4 Workforce vs. Q4 Hospital Indicators")
 
         wl1, wl2, wl3 = st.columns([2, 2, 1])
         with wl1:
             wf_x = st.selectbox(
-                "Workforce Driver (X-Axis)",
+                "Workforce Indicator (X-Axis, Q4)",
                 options=WORKFORCE_METRICS,
-                index=WORKFORCE_METRICS.index("burnout_index"),
+                index=WORKFORCE_METRICS.index("vacancy_rate_pct"),
                 format_func=lambda k: METRIC_META[k]["label"],
                 key="wf_x",
             )
         with wl2:
             wf_y = st.selectbox(
-                "Hospital Performance Outcome (Y-Axis)",
+                "Comparison Indicator (Y-Axis, Q4)",
                 options=[
+                    "burnout_index",
                     "ed_4hr_pct",
                     "elective_wait_weeks",
                     "icu_occupancy_pct",
@@ -1261,102 +1400,112 @@ with tab4:
         with wl3:
             wf_grain = st.radio(
                 "Granularity",
-                options=["Country-Year", "All Regions"],
+                options=["All Regions (Q4)", "Country-Year (Q4)"],
                 horizontal=True,
                 key="wf_grain",
             )
 
-        if wf_grain == "Country-Year":
-            wf_link_df = aggregate_metrics(
-                integrated_f,
-                ["country_name", "survey_year", "income_group", "healthcare_model"],
-                [wf_x, wf_y],
-                weighted=weighted_agg,
-            )
-            hover_col = "country_name"
+        if wf_x == wf_y:
+            st.info("Select two different indicators on the X and Y axes to inspect their association.")
         else:
-            wf_link_df = integrated_f[
-                ["system_code", "country_name", "survey_year", "income_group", wf_x, wf_y]
-            ].dropna()
-            hover_col = "system_code"
-
-        col_sc, col_intl = st.columns([3, 2])
-        with col_sc:
-            x_l, y_l, _, r_val, r2_val = compute_ols_line(wf_link_df[wf_x], wf_link_df[wf_y])
-            fig_wsc = px.scatter(
-                wf_link_df,
-                x=wf_x,
-                y=wf_y,
-                color="income_group",
-                hover_name=hover_col,
-                hover_data=["country_name", "survey_year"],
-                opacity=0.72,
-                category_orders={"income_group": INCOME_ORDER},
-                color_discrete_sequence=PALETTE,
-                title=(
-                    f"{METRIC_META[wf_x]['short']} vs. {METRIC_META[wf_y]['short']} "
-                    f"(Pearson r = {r_val:+.2f}, R² = {r2_val:.2f})"
-                ),
-                labels={wf_x: METRIC_META[wf_x]["label"], wf_y: METRIC_META[wf_y]["label"]},
-            )
-            if len(x_l) > 0:
-                fig_wsc.add_trace(
-                    go.Scatter(
-                        x=x_l,
-                        y=y_l,
-                        mode="lines",
-                        name="OLS Trendline",
-                        line=dict(color="#0F172A", width=2.5, dash="dash"),
-                    )
+            if wf_grain == "Country-Year (Q4)":
+                wf_link_df = aggregate_metrics(
+                    integrated_f,
+                    ["country_name", "survey_year", "income_group", "healthcare_model"],
+                    [wf_x, wf_y],
+                    weighted=weighted_agg,
                 )
-            style_fig(fig_wsc, height=430)
-            st.plotly_chart(fig_wsc, width="stretch")
+                hover_col = "country_name"
+            else:
+                wf_link_df = integrated_f[
+                    ["system_code", "country_name", "survey_year", "income_group", wf_x, wf_y]
+                ].dropna()
+                hover_col = "system_code"
 
-        with col_intl:
-            intl_agg = aggregate_metrics(
-                w_lat,
-                ["country_name", "income_group"],
-                ["international_recruit_pct", "doctors_per_1000", "nurses_per_1000"],
-                weighted=weighted_agg,
-            ).sort_values("international_recruit_pct", ascending=False)
-            top_intl = intl_agg.head(14).sort_values("international_recruit_pct", ascending=True)
-            fig_intl = px.bar(
-                top_intl,
-                x="international_recruit_pct",
-                y="country_name",
-                color="income_group",
-                orientation="h",
-                category_orders={"income_group": INCOME_ORDER},
-                color_discrete_sequence=PALETTE,
-                title=f"Foreign-Trained Doctor Reliance ({latest_yr})",
-                labels={
-                    "international_recruit_pct": "Doctors Trained Abroad (%)",
-                    "country_name": "",
-                },
-            )
-            style_fig(fig_intl, height=430)
-            st.plotly_chart(fig_intl, width="stretch")
+            col_sc, col_intl = st.columns([3, 2])
+            with col_sc:
+                x_l, y_l, _, r_val, r2_val = compute_ols_line(wf_link_df[wf_x], wf_link_df[wf_y])
+                fig_wsc = px.scatter(
+                    wf_link_df,
+                    x=wf_x,
+                    y=wf_y,
+                    color="income_group",
+                    hover_name=hover_col,
+                    hover_data=["country_name", "survey_year"],
+                    opacity=0.68,
+                    category_orders={"income_group": INCOME_ORDER},
+                    color_discrete_sequence=PALETTE,
+                    title=(
+                        f"Observational Association: {METRIC_META[wf_x]['short']} vs. {METRIC_META[wf_y]['short']} "
+                        f"(r = {r_val:+.3f}, n = {len(wf_link_df):,})"
+                    ),
+                    labels={
+                        wf_x: f"{METRIC_META[wf_x]['short']} ({METRIC_META[wf_x]['unit']})",
+                        wf_y: f"{METRIC_META[wf_y]['short']} ({METRIC_META[wf_y]['unit']})",
+                    },
+                )
+                if len(x_l) > 0:
+                    fig_wsc.add_trace(
+                        go.Scatter(
+                            x=x_l,
+                            y=y_l,
+                            mode="lines",
+                            name=f"Linear Association (R²={r2_val:.2f})",
+                            line=dict(color="#0F172A", width=2.5, dash="dash"),
+                        )
+                    )
+                style_fig(fig_wsc, height=430)
+                st.plotly_chart(fig_wsc, width="stretch")
+
+            with col_intl:
+                intl_agg = aggregate_metrics(
+                    w_lat,
+                    ["country_name", "income_group"],
+                    ["international_recruit_pct", "doctors_per_1000", "nurses_per_1000"],
+                    weighted=weighted_agg,
+                ).sort_values("international_recruit_pct", ascending=False)
+                top_intl = intl_agg.head(14).sort_values("international_recruit_pct", ascending=True)
+                fig_intl = px.bar(
+                    top_intl,
+                    x="international_recruit_pct",
+                    y="country_name",
+                    color="income_group",
+                    orientation="h",
+                    category_orders={"income_group": INCOME_ORDER},
+                    color_discrete_sequence=PALETTE,
+                    title=f"Foreign-Trained Doctor Share ({latest_yr} Q4)",
+                    labels={
+                        "international_recruit_pct": "Doctors Trained Abroad (%)",
+                        "country_name": "",
+                    },
+                )
+                style_fig(fig_intl, height=430)
+                st.plotly_chart(fig_intl, width="stretch")
 
 
 # ===========================================================================
 # TAB 5: DISEASE BURDEN, MORTALITY & SPEND EFFICIENCY
 # ===========================================================================
 with tab5:
-    st.subheader("Health Spending Efficiency vs. Clinical Outcomes")
+    st.subheader("Healthcare Expenditure (Independent Financial Indicator) & Operational Outcomes")
+    st.caption(
+        "Healthcare spending per capita is an **independent financial indicator**—higher expenditure does not automatically indicate higher efficiency or better clinical outcomes."
+    )
 
     sp_c1, sp_c2 = st.columns([2, 1])
     with sp_c1:
         eff_y = st.selectbox(
-            "Outcome / Access Metric (Y-Axis)",
+            "Operational / Outcome Indicator (Y-Axis)",
             options=[
                 "ed_4hr_pct",
                 "elective_wait_weeks",
                 "excess_mortality_per_100k",
                 "readmission_30d_pct",
+                "avg_length_of_stay_days",
                 "strain_index",
                 "diabetes_prevalence_pct",
             ],
-            index=2,
+            index=5,
             format_func=lambda k: METRIC_META[k]["label"],
             key="eff_y",
         )
@@ -1392,10 +1541,10 @@ with tab5:
             size_max=40,
             category_orders={"healthcare_model": MODEL_ORDER},
             color_discrete_sequence=PALETTE,
-            title=f"Spend per Capita vs. {METRIC_META[eff_y]['label']} (Period Avg)",
+            title=f"Spend / Capita vs. {METRIC_META[eff_y]['short']} ({q_start}–{q_end})",
             labels={
-                "health_spend_per_capita_usd": "Health Spend / Capita (USD)",
-                eff_y: METRIC_META[eff_y]["label"],
+                "health_spend_per_capita_usd": "Health Spend / Capita (USD / yr)",
+                eff_y: f"{METRIC_META[eff_y]['short']} ({METRIC_META[eff_y]['unit']})",
             },
         )
         fig_eff.update_traces(textposition="top center", textfont_size=9)
@@ -1417,7 +1566,7 @@ with tab5:
             markers=True,
             category_orders={"income_group": INCOME_ORDER},
             color_discrete_sequence=PALETTE,
-            title="Respiratory Illness Consultation Surge (%)",
+            title="Respiratory Illness Consultation Share (%, Crude Quarterly)",
             labels={
                 "year_quarter": "Quarter",
                 "respiratory_illness_pct": "Respiratory Consultations (%)",
@@ -1432,7 +1581,7 @@ with tab5:
 
     col_dis, col_corr = st.columns([2, 3])
     with col_dis:
-        st.markdown("#### Chronic Disease Burden Profile")
+        st.markdown("#### Chronic Disease Burden Profile (Measurement Definitions)")
         dis_metric = st.selectbox(
             "Disease Burden Indicator",
             options=[
@@ -1444,7 +1593,10 @@ with tab5:
             format_func=lambda k: METRIC_META[k]["label"],
             key="dis_m",
         )
-        st.caption(METRIC_META[dis_metric]["note"])
+        st.info(
+            f"**Measurement Type:** {METRIC_META[dis_metric]['measurement_type']}. "
+            f"{METRIC_META[dis_metric]['note']}"
+        )
         top_dis = spend_country.sort_values(dis_metric, ascending=False).head(12)
         fig_dis = px.bar(
             top_dis.sort_values(dis_metric, ascending=True),
@@ -1455,19 +1607,26 @@ with tab5:
             category_orders={"income_group": INCOME_ORDER},
             color_discrete_sequence=PALETTE,
             title=f"Top 12 — {METRIC_META[dis_metric]['short']}",
-            labels={dis_metric: METRIC_META[dis_metric]["label"], "country_name": ""},
+            labels={
+                dis_metric: f"{METRIC_META[dis_metric]['short']} ({METRIC_META[dis_metric]['unit']})",
+                "country_name": "",
+            },
         )
-        style_fig(fig_dis, height=420)
+        style_fig(fig_dis, height=390)
         st.plotly_chart(fig_dis, width="stretch")
+        st.caption(
+            "⚠️ Do not compare crude all-age rates (`CVD`, `Cancer`, `Mortality`) and age-adjusted `Diabetes (20–79)` as equivalent measures."
+        )
 
     with col_corr:
-        st.markdown("#### Cross-Metric Correlation Matrix (Q4 Integrated)")
+        st.markdown("#### Cross-Metric Pearson Correlation Matrix (Annual Q4 Matched)")
         corr_cols = [
             "beds_per_1000",
             "icu_occupancy_pct",
             "ed_4hr_pct",
             "elective_wait_weeks",
             "readmission_30d_pct",
+            "avg_length_of_stay_days",
             "excess_mortality_per_100k",
             "health_spend_per_capita_usd",
             "doctors_per_1000",
@@ -1487,180 +1646,289 @@ with tab5:
                 zmax=1,
                 color_continuous_scale="RdBu_r",
                 aspect="auto",
-                title="Pearson Correlations Across Performance, Spending & Workforce",
+                title=f"Observational Correlations (Q4 Matched, n = {len(integrated_f):,})",
             )
             fig_corr.update_xaxes(tickangle=-35)
-            style_fig(fig_corr, height=465)
+            style_fig(fig_corr, height=495)
             st.plotly_chart(fig_corr, width="stretch")
         else:
-            st.info("Select more countries or years to compute the correlation matrix.")
+            st.info("Select more countries or Q4 years to compute the correlation matrix.")
 
 
 # ===========================================================================
-# TAB 6: WHAT-IF SIMULATOR & DATA EXPLORER
+# TAB 6: WHAT-IF SCENARIO SIMULATOR & DATA EXPLORER
 # ===========================================================================
 with tab6:
-    st.subheader("🎛️ CareFlow What-If Capacity & Workforce Simulator")
-    st.caption(
-        "Adjust hospital capacity, clinical workforce staffing, burnout, and spending levers to estimate "
-        "associated shifts in emergency access, elective waits, ICU occupancy, and 30-day readmissions "
-        "(empirical regularized linear model fitted on the Q4 integrated synthetic dataset — illustrative associations, not causal forecasts)."
+    st.subheader("🎛️ CareFlow What-If Operational Scenario Simulator")
+    st.warning(
+        "**Scenario Disclaimer:** Scenario estimates are generated from historical observational relationships. "
+        "They are exploratory decision-support outputs, not causal estimates or guaranteed future outcomes. "
+        "Simulated changes are conditional on the Ridge model's learned historical associations (2018–2024 Q4); "
+        "this is scenario analysis anchored to each country's **2024 Q4** baseline, not a real-time forecasting system."
     )
 
-    models = fit_what_if_models(integrated_q4_df)
+    models = fit_what_if_models(integrated_q4_df, alpha=RIDGE_ALPHA, n_splits=5)
+    any_reliable = any(m.get("reliable", False) for m in models.values())
 
-    sim_c1, sim_c2 = st.columns([1, 2])
-    with sim_c1:
-        sim_country = st.selectbox(
-            "Target Health System (Country Baseline)",
-            options=sorted(countries_df["country_name"].tolist()),
-            index=sorted(countries_df["country_name"].tolist()).index("United Kingdom"),
-            key="sim_country",
-        )
-        base_2024 = integrated_q4_df[
-            (integrated_q4_df["country_name"] == sim_country)
-            & (integrated_q4_df["survey_year"] == 2024)
-        ]
-        wt_sim = base_2024["population_thousands"] if weighted_agg else None
-        baseline_state = {
-            col: weighted_mean(base_2024[col], wt_sim)
-            for col in [
+    if not any_reliable:
+        first_warn = next(iter(models.values())).get("warning", "Insufficient data to evaluate models.")
+        st.error(f"What-If models could not be reliably evaluated: {first_warn}")
+    else:
+        sample_m = next(iter(models.values()))
+        feat_ranges = sample_m.get("feature_ranges", {})
+
+        sim_c1, sim_c2 = st.columns([1, 2])
+        with sim_c1:
+            sim_country = st.selectbox(
+                "Target Reference Country (2024 Q4 Baseline)",
+                options=sorted(countries_df["country_name"].tolist()),
+                index=sorted(countries_df["country_name"].tolist()).index("United Kingdom"),
+                key="sim_country",
+            )
+            base_2024 = integrated_q4_df[
+                (integrated_q4_df["country_name"] == sim_country)
+                & (integrated_q4_df["survey_year"] == 2024)
+            ]
+            wt_sim = base_2024["population_thousands"] if weighted_agg else None
+            baseline_state = {
+                col: weighted_mean(base_2024[col], wt_sim)
+                for col in [
+                    "beds_per_1000",
+                    "doctors_per_1000",
+                    "nurses_per_1000",
+                    "vacancy_rate_pct",
+                    "burnout_index",
+                    "health_spend_per_capita_usd",
+                    "ed_4hr_pct",
+                    "elective_wait_weeks",
+                    "icu_occupancy_pct",
+                    "readmission_30d_pct",
+                ]
+            }
+
+            st.markdown("**Bounded Scenario Levers (Relative to 2024 Q4 Baseline)**")
+            st.caption("Sliders are physically bounded to prevent negative capacity/staffing or out-of-range percentages.")
+
+            # Dynamically enforce physical non-negativity & 0–100% bounds on every slider
+            def _safe_delta_slider(
+                label: str,
+                col_key: str,
+                base_val: float,
+                pref_min: float,
+                pref_max: float,
+                pref_default: float,
+                step: float,
+            ) -> float:
+                phys_lo, phys_hi = INPUT_PHYSICAL_BOUNDS[col_key]
+                min_d = round(max(pref_min, phys_lo - base_val), 2)
+                max_d = round(min(pref_max, phys_hi - base_val), 2)
+                if min_d >= max_d:
+                    min_d, max_d = 0.0, step
+                default_d = float(np.clip(pref_default, min_d, max_d))
+                # Align default to step grid cleanly
+                default_d = round(round(default_d / step) * step, 2)
+                default_d = float(np.clip(default_d, min_d, max_d))
+                return st.slider(
+                    label,
+                    min_value=float(min_d),
+                    max_value=float(max_d),
+                    value=float(default_d),
+                    step=float(step),
+                    key=f"sim_{sim_country}_{col_key}",
+                )
+
+            d_beds = _safe_delta_slider(
+                f"Δ Hospital Beds / 1,000 (Base: {baseline_state['beds_per_1000']:.2f})",
                 "beds_per_1000",
+                baseline_state["beds_per_1000"],
+                -1.5,
+                2.5,
+                0.5,
+                0.1,
+            )
+            d_docs = _safe_delta_slider(
+                f"Δ Doctors / 1,000 (Base: {baseline_state['doctors_per_1000']:.2f})",
                 "doctors_per_1000",
+                baseline_state["doctors_per_1000"],
+                -1.0,
+                2.0,
+                0.3,
+                0.1,
+            )
+            d_nurses = _safe_delta_slider(
+                f"Δ Nurses / 1,000 (Base: {baseline_state['nurses_per_1000']:.2f})",
                 "nurses_per_1000",
+                baseline_state["nurses_per_1000"],
+                -2.0,
+                4.0,
+                1.0,
+                0.2,
+            )
+            d_vac = _safe_delta_slider(
+                f"Δ Clinical Vacancy Rate pp (Base: {baseline_state['vacancy_rate_pct']:.1f}%)",
                 "vacancy_rate_pct",
+                baseline_state["vacancy_rate_pct"],
+                -10.0,
+                10.0,
+                -3.0,
+                0.5,
+            )
+            d_burn = _safe_delta_slider(
+                f"Δ Staff Burnout Index pts (Base: {baseline_state['burnout_index']:.1f})",
                 "burnout_index",
-                "health_spend_per_capita_usd",
-                "ed_4hr_pct",
-                "elective_wait_weeks",
-                "icu_occupancy_pct",
-                "readmission_30d_pct",
-            ]
-        }
-
-        st.markdown("**Policy & Operational Levers (2024 Q4 Baseline)**")
-        d_beds = st.slider(
-            f"Δ Hospital Beds / 1,000 (Base: {baseline_state['beds_per_1000']:.2f})",
-            min_value=-1.5,
-            max_value=2.5,
-            value=0.5,
-            step=0.1,
-        )
-        d_docs = st.slider(
-            f"Δ Doctors / 1,000 (Base: {baseline_state['doctors_per_1000']:.2f})",
-            min_value=-1.0,
-            max_value=2.0,
-            value=0.3,
-            step=0.1,
-        )
-        d_nurses = st.slider(
-            f"Δ Nurses / 1,000 (Base: {baseline_state['nurses_per_1000']:.2f})",
-            min_value=-2.0,
-            max_value=4.0,
-            value=1.0,
-            step=0.2,
-        )
-        d_vac = st.slider(
-            f"Δ Clinical Vacancy Rate pp (Base: {baseline_state['vacancy_rate_pct']:.1f}%)",
-            min_value=-10.0,
-            max_value=10.0,
-            value=-3.0,
-            step=0.5,
-        )
-        d_burn = st.slider(
-            f"Δ Staff Burnout Index pts (Base: {baseline_state['burnout_index']:.1f})",
-            min_value=-20.0,
-            max_value=20.0,
-            value=-6.0,
-            step=1.0,
-        )
-        d_spend = st.slider(
-            f"Δ Health Spend / Capita % (Base: ${baseline_state['health_spend_per_capita_usd']:,.0f})",
-            min_value=-20,
-            max_value=40,
-            value=10,
-            step=2,
-        )
-
-    with sim_c2:
-        proj = predict_what_if(
-            baseline_state,
-            {
-                "beds_per_1000": d_beds,
-                "doctors_per_1000": d_docs,
-                "nurses_per_1000": d_nurses,
-                "vacancy_rate_pct": d_vac,
-                "burnout_index": d_burn,
-                "spend_pct": d_spend,
-            },
-            models,
-        )
-
-        st.markdown(f"#### Projected Operational Impact for **{sim_country}**")
-        render_kpi_grid(
-            [
-                (tgt, proj[tgt]["projected"], proj[tgt]["baseline"], "vs 2024 Base")
-                for tgt in ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "readmission_30d_pct"]
-            ]
-        )
-
-        sim_rows = []
-        for tgt in ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "readmission_30d_pct"]:
-            sim_rows.append(
-                {
-                    "Outcome Metric": METRIC_META[tgt]["label"],
-                    "2024 Q4 Baseline": round(proj[tgt]["baseline"], 2),
-                    "Simulated Scenario": round(proj[tgt]["projected"], 2),
-                    "Projected Shift": round(proj[tgt]["delta"], 2),
-                    "Model R²": round(proj[tgt]["r2"], 2),
-                }
+                baseline_state["burnout_index"],
+                -20.0,
+                20.0,
+                -6.0,
+                1.0,
             )
-        sim_tbl = pd.DataFrame(sim_rows)
-
-        # Normalized % change bar chart for visual clarity
-        pct_changes = []
-        for tgt in ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "readmission_30d_pct"]:
-            base_v = proj[tgt]["baseline"]
-            pct = (proj[tgt]["delta"] / base_v * 100.0) if base_v else 0.0
-            higher_better = METRIC_META[tgt]["higher_is_better"]
-            favorable = (pct > 0 and higher_better) or (pct < 0 and not higher_better)
-            pct_changes.append(
-                {
-                    "Metric": METRIC_META[tgt]["short"],
-                    "Relative Change (%)": pct,
-                    "Direction": "Improvement" if favorable else "Deterioration",
-                }
+            d_spend = st.slider(
+                f"Δ Health Spend / Capita % (Base: ${baseline_state['health_spend_per_capita_usd']:,.0f})",
+                min_value=-20,
+                max_value=40,
+                value=10,
+                step=2,
+                key=f"sim_{sim_country}_spend",
             )
-        fig_sim = px.bar(
-            pd.DataFrame(pct_changes),
-            x="Metric",
-            y="Relative Change (%)",
-            color="Direction",
-            color_discrete_map={"Improvement": "#059669", "Deterioration": "#E11D48"},
-            text_auto=".1f",
-            title=f"Relative Simulated Shift from {sim_country} 2024 Q4 Baseline (%)",
-        )
-        fig_sim.add_hline(y=0, line_color="#64748B", line_width=1)
-        style_fig(fig_sim, height=330)
-        st.plotly_chart(fig_sim, width="stretch")
-        st.dataframe(sim_tbl, width="stretch", hide_index=True)
+
+        with sim_c2:
+            proj, diag = predict_what_if(
+                baseline_state,
+                {
+                    "beds_per_1000": d_beds,
+                    "doctors_per_1000": d_docs,
+                    "nurses_per_1000": d_nurses,
+                    "vacancy_rate_pct": d_vac,
+                    "burnout_index": d_burn,
+                    "spend_pct": d_spend,
+                },
+                models,
+            )
+
+            # Display physical validity or extrapolation alerts prominently
+            if diag["validity_errors"]:
+                st.error("**Physical Input Constraint Triggered:** " + " ".join(diag["validity_errors"]))
+            if diag["out_of_range_warnings"]:
+                st.error(
+                    "**Substantial Extrapolation Warning (Outside Observed Training Data Range):**\n- "
+                    + "\n- ".join(diag["out_of_range_warnings"])
+                    + "\n\nScenario outputs beyond the training range are unsupported by observed data and should be interpreted with extreme caution."
+                )
+            elif diag["tail_warnings"]:
+                st.warning(
+                    "**Outer-Tail Scenario Notice (5th–95th Percentile Edge):**\n- "
+                    + "\n- ".join(diag["tail_warnings"])
+                )
+            if diag["output_clamp_warnings"]:
+                st.warning("**Bounded Output Notice:** " + " ".join(diag["output_clamp_warnings"]))
+
+            st.markdown(f"#### Exploratory Scenario Estimates for **{sim_country}** (2024 Q4 Baseline)")
+            render_kpi_grid(
+                [
+                    (tgt, proj[tgt]["projected"], proj[tgt]["baseline"], "vs 2024 Q4 Base")
+                    for tgt in ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "readmission_30d_pct"]
+                ]
+            )
+
+            # Relative change bar chart
+            pct_changes = []
+            for tgt in ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "readmission_30d_pct"]:
+                base_v = proj[tgt]["baseline"]
+                pct = (proj[tgt]["delta"] / base_v * 100.0) if base_v else 0.0
+                higher_better = METRIC_META[tgt]["higher_is_better"]
+                favorable = (pct > 0 and higher_better) or (pct < 0 and not higher_better)
+                pct_changes.append(
+                    {
+                        "Metric": METRIC_META[tgt]["short"],
+                        "Relative Change (%)": pct,
+                        "Direction": "Favourable Shift" if favorable else "Unfavourable Shift",
+                    }
+                )
+            fig_sim = px.bar(
+                pd.DataFrame(pct_changes),
+                x="Metric",
+                y="Relative Change (%)",
+                color="Direction",
+                color_discrete_map={"Favourable Shift": "#059669", "Unfavourable Shift": "#E11D48"},
+                text_auto=".1f",
+                title=f"Exploratory Relative Shift from {sim_country} 2024 Q4 Baseline (%)",
+            )
+            fig_sim.add_hline(y=0, line_color="#64748B", line_width=1)
+            style_fig(fig_sim, height=300)
+            st.plotly_chart(fig_sim, width="stretch")
+
+            # Comprehensive Model Validation & Transparency Table (GroupKFold + Chronological + Training)
+            st.markdown(
+                f"**Model Validation Transparency** — `Ridge Regression (α = {RIDGE_ALPHA})` · "
+                f"`n = {sample_m['n_obs']:,} Q4 region-years` across `{sample_m['n_systems']} simulated health systems` · "
+                f"Primary Validation: `{sample_m['validation_method']}` · Temporal Holdout: `{sample_m['chrono_split_label']}`"
+            )
+            sim_rows = []
+            for tgt in ["ed_4hr_pct", "elective_wait_weeks", "icu_occupancy_pct", "readmission_30d_pct"]:
+                m_info = models[tgt]
+                sim_rows.append(
+                    {
+                        "Outcome": METRIC_META[tgt]["short"],
+                        "2024 Q4 Base": round(proj[tgt]["baseline"], 2),
+                        "Scenario Est.": round(proj[tgt]["projected"], 2),
+                        "Shift": round(proj[tgt]["delta"], 2),
+                        "GroupKFold R²": round(m_info["group_cv_r2"], 3),
+                        "GroupKFold RMSE": round(m_info["group_cv_rmse"], 2),
+                        "Chrono R²": round(m_info["chrono_r2"], 3),
+                        "Chrono RMSE": round(m_info["chrono_rmse"], 2),
+                        "Training R² (In-Sample)": round(m_info["train_r2"], 3),
+                    }
+                )
+            st.dataframe(pd.DataFrame(sim_rows), width="stretch", hide_index=True)
+            st.caption(
+                "**Important Model Limitations:** Negative R² values (e.g., `30d Readmission` GroupKFold R² = -0.023, and chronological R² on `Elective Wait` / `ICU Occupancy`) are preserved unclipped and indicate that linear cross-sectional levers do not reliably predict those targets out-of-sample or across post-pandemic regime shifts. Training R² is reported separately from validation R²."
+            )
+
+            with st.expander("🔍 Inspect Scenario Input Values vs. Observed Training Ranges"):
+                inp_rows = []
+                for col in [
+                    "beds_per_1000",
+                    "doctors_per_1000",
+                    "nurses_per_1000",
+                    "vacancy_rate_pct",
+                    "burnout_index",
+                    "health_spend_per_capita_usd",
+                ]:
+                    rng = feat_ranges.get(col, {})
+                    sv = diag["scenario_inputs"][col]
+                    in_rng = rng and (rng["min"] <= sv <= rng["max"])
+                    inp_rows.append(
+                        {
+                            "Lever": METRIC_META[col]["short"],
+                            "2024 Q4 Baseline": format_input_val(col, baseline_state[col]),
+                            "Scenario Input": format_input_val(col, sv),
+                            "Observed Training Range": (
+                                f"{format_input_val(col, rng['min'])} – {format_input_val(col, rng['max'])}"
+                                if rng
+                                else "N/A"
+                            ),
+                            "Status": "In Range" if in_rng else "EXTRAPOLATION",
+                        }
+                    )
+                st.dataframe(pd.DataFrame(inp_rows), width="stretch", hide_index=True)
 
     st.markdown("---")
-    st.subheader("📂 Interactive Data Explorer & Export")
+    st.subheader("📂 Interactive Data Explorer & CSV Export")
 
     exp_choice = st.radio(
-        "Dataset View",
+        "Export / Preview Dataset View",
         options=[
-            "Quarterly Health Performance (Filtered)",
-            "Annual Q4 Workforce Survey (Filtered)",
-            "Country Reference Table (32)",
-            "Health System Regions (212)",
+            "Curated Performance Data Export (17 selected fields)",
+            "Full Merged Performance Dataset Export (all 35 fields)",
+            "Annual Q4 Workforce Survey Export (Filtered)",
+            "Country Reference Table (32 Countries)",
+            "Simulated Health System Regions (212 Synthetic Regions)",
         ],
-        horizontal=True,
+        horizontal=False,
         key="exp_choice",
     )
 
-    if exp_choice == "Quarterly Health Performance (Filtered)":
+    if exp_choice == "Curated Performance Data Export (17 selected fields)":
         view_df = perf_f[
             [
                 "year_quarter",
@@ -1682,15 +1950,31 @@ with tab6:
                 "health_spend_per_capita_usd",
             ]
         ]
-        fname = "careflow_health_performance_filtered.csv"
-    elif exp_choice == "Annual Q4 Workforce Survey (Filtered)":
+        fname = "careflow_curated_performance_export.csv"
+        export_note = (
+            "Contains **17 curated operational & reference fields** (filtered by sidebar). "
+            "Select *Full Merged Performance Dataset Export* above to download all 35 merged performance, disease-burden, date, country, and region fields."
+        )
+    elif exp_choice == "Full Merged Performance Dataset Export (all 35 fields)":
+        view_df = perf_f.copy()
+        fname = "careflow_full_merged_performance_export.csv"
+        export_note = (
+            "Contains **all 35 merged fields** from `fact_health_performance` joined with `health_system`, `country`, `date`, and project-defined `strain_index` (filtered by sidebar)."
+        )
+    elif exp_choice == "Annual Q4 Workforce Survey Export (Filtered)":
         view_df = work_f[
             [
                 "survey_year",
+                "year_quarter",
+                "country_id",
+                "iso3",
                 "country_name",
                 "income_group",
                 "healthcare_model",
+                "system_id",
                 "system_code",
+                "area_type",
+                "population_thousands",
                 "doctors_per_1000",
                 "nurses_per_1000",
                 "vacancy_rate_pct",
@@ -1698,15 +1982,19 @@ with tab6:
                 "international_recruit_pct",
             ]
         ]
-        fname = "careflow_workforce_filtered.csv"
-    elif exp_choice == "Country Reference Table (32)":
+        fname = "careflow_workforce_q4_export.csv"
+        export_note = "Annual Q4 staff survey records joined with country and simulated health-system identifiers (filtered by sidebar)."
+    elif exp_choice == "Country Reference Table (32 Countries)":
         view_df = countries_df
-        fname = "careflow_countries.csv"
+        fname = "careflow_countries_32.csv"
+        export_note = "Complete 32-country reference dimension table (`data/raw/country.csv`)."
     else:
         view_df = systems_df[
             [
+                "system_id",
                 "system_code",
                 "system_name",
+                "country_id",
                 "country_name",
                 "who_region",
                 "income_group",
@@ -1715,14 +2003,15 @@ with tab6:
                 "hospitals_count",
             ]
         ]
-        fname = "careflow_health_systems.csv"
+        fname = "careflow_simulated_regions_212.csv"
+        export_note = "Complete 212 simulated regional health-system records (fictional sub-national identifiers)."
 
-    st.caption(f"Showing **{len(view_df):,} rows** × **{len(view_df.columns)} columns**")
+    st.caption(f"{export_note} · Showing **{len(view_df):,} rows × {len(view_df.columns)} columns**.")
     st.dataframe(view_df, width="stretch", hide_index=True, height=340)
 
     csv_bytes = view_df.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
-        label=f"⬇️ Download CSV ({fname})",
+        label=f"⬇️ Download {exp_choice.split(' (')[0]} ({fname})",
         data=csv_bytes,
         file_name=fname,
         mime="text/csv",
