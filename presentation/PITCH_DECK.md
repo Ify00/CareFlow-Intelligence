@@ -4,140 +4,147 @@ theme: default
 paginate: true
 ---
 
-# 🏥 CareFlow Intelligence
-### UK & Global Health System Performance, Workforce Resilience & Spend Efficiency (2018–2024)
+# CareFlow Intelligence
+### Healthcare Capacity, Operational Resource Efficiency & Decision-Support Platform
 
-**Decision-Intelligence Platform · Reproducible Analytics · Interactive What-If Simulator**
+**Team 324 · 10Alytics Global Hackathon 2026 — Track 1**  
+**Coverage:** 32 Reference Countries · 212 Simulated Regions · 28 Quarters (`2018 Q1 – 2024 Q4`)
 
-> *Note: Built on the synthetic UK & Global Health System Performance dataset (32 countries, 212 regions, 28 quarters). Figures illustrate analytical methodology and are not real-world evidence.*
+> *Built on the synthetic UK & Global Health System Performance dataset (`data/raw/DATA_DICTIONARY.md`). Supports SDG 3 & SDG 12 via operational efficiency proxies; does not fabricate medicine stock, physical waste, or emissions figures.*
 
-<!-- Speaker Note: Welcome judges. CareFlow Intelligence transforms 7,420 raw hospital performance and workforce survey records across 32 countries into an executive decision platform for diagnosing operational strain and simulating policy levers. -->
-
----
-
-## Slide 2 — The Problem: Post-Pandemic Visibility Gap
-
-Health system leaders face four fragmented questions that static reports fail to connect:
-
-1. **Hidden Structural Scarring**: Acute ICU waves passed, yet emergency and elective backlogs stayed elevated — *which systems actually recovered vs. remained scarred?*
-2. **Workforce-to-Care Blind Spot**: Staff burnout and vacancies sit in annual HR surveys while ED 4-hr waits sit in quarterly hospital reports.
-3. **Spend vs. Value Ambiguity**: Higher spending per capita does not automatically translate into lower hospital strain.
-4. **Actionability**: Executives need to test *"What if we cut vacancies by 3 pp and expand beds by +0.5/1k?"* before committing budgets.
-
-<!-- Speaker Note: Most dashboards show isolated charts. CareFlow connects quarterly operations, annual workforce surveys, disease burden, and health spending into one unified star-schema platform. -->
+<!-- Speaker Note: Welcome judges. We are Team 324 presenting CareFlow Intelligence—a clinically styled, technically validated healthcare decision-support platform designed to help health authorities diagnose capacity bottlenecks, workforce strain, and operational inefficiency. -->
 
 ---
 
-## Slide 3 — Our Solution: CareFlow Intelligence
+## Slide 2 — The Healthcare Operations Challenge (SDG 3 & SDG 12)
 
-- **Unified Star-Schema Pipeline**: Integrates `country`, `date`, `health_system`, `fact_health_performance` (5,936 rows), and `workforce` (1,484 rows) with zero missing values and population-weighted rollups.
-- **CareFlow Operational Strain Index (0–100)**: Composite barometer blending ICU Occupancy (30%), ED 4-Hr Miss Rate (30%), Elective Wait Weeks (25%), and 30-Day Readmissions (15%).
-- **6-Tab Interactive Streamlit App** (`application/app.py`): Executive Command → UK Benchmarking → Hospital Operations → Workforce & Burnout → Disease Burden & Spend → What-If Simulator & Data Export.
-- **4 Executed Analysis Notebooks** (`analysis/`): Full audit trail from data quality verification to 5-fold cross-validated modeling.
+Healthcare authorities face three interconnected operational failures that erode patient access and waste clinical capacity:
 
-<!-- Speaker Note: Everything is reproducible end-to-end — from raw CSV audits in Jupyter notebooks to live interactive filtering in Streamlit. -->
+1. **Acute Surge Compression & Persistent Congestion:** Pandemic shocks compressed ICU buffers (`+9.5 pp`), followed by an emergency department congestion trough during recovery (`64.64%` ED 4-hr compliance in `2022 Q3`).
+2. **Divergent Planned-Care Recovery & Workforce Strain:** While EU-10 peers cut elective waiting times by `7.7` weeks (`2021→2024`), UK waits doubled (`7.80 → 15.49` weeks) alongside clinical vacancies nearly twice the EU average (`13.59%` vs. `7.16%`).
+3. **Operational Resource Inefficiency (SDG 12 Proxy Lens):** Avoidable 30-day emergency readmissions (`13.2%–13.7%`), prolonged inpatient stays (`7.2–7.3` days), and fragmented quarterly/annual data obscure where clinical resources are wasted.
 
----
-
-## Slide 4 — Finding 1: The UK's "Recovery Peak" & Structural Scarring
-
-In the dataset, the UK's operational strain **did not peak during the Acute Pandemic** — it peaked during **Recovery (2021 Q4–2022 Q4)** and remained structurally elevated through 2024:
-
-| UK Metric (Pop.-Weighted) | Pre-Pandemic | Acute Pandemic | Recovery | Post-Pandemic | Post vs. Pre |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **ED 4-Hour Compliance (%)** | 84.8% | 81.6% | **70.1%** | 75.1% | **−9.8 pp** |
-| **Median Elective Wait (wks)** | 7.9 wks | 13.3 wks | 14.6 wks | **15.5 wks** | **+7.6 wks** |
-| **ICU Occupancy (%)** | 80.9% | **89.0%** | 83.4% | 80.2% | −0.7 pp |
-| **CareFlow Strain Index** | 33.8 | 50.4 | **56.5** | 50.5 | **+16.7 pts** |
-
-- **2nd Largest Global Post-Pandemic Strain Jump**: UK (`+16.7 pts`), behind only France (`+17.7 pts`) and ahead of Austria (`+16.5 pts`), Brazil (`+15.8 pts`), and South Africa (`+14.8 pts`).
-- **2024 Q4 Peer Gap**: UK Strain **48.6** & Elective Wait **15.2 wks** vs. ex-UK High-Income peer averages of **36.7** and **10.0 wks** (with **2.34** vs. **5.25** beds per 1,000).
-
-<!-- Speaker Note: Look at the paradox: UK ICU occupancy normalized back to 80.2%, yet elective waits nearly doubled from 7.9 to 15.5 weeks and strain rose 16.7 points. -->
+<!-- Speaker Note: Notice we anchor our challenge framing honestly on observable operational proxies while transparently acknowledging what the supplied dataset does not directly measure. -->
 
 ---
 
-## Slide 5 — Finding 2: Resilience Leaders vs. Scarred Systems
+## Slide 3 — Dataset Integrity, Methodology & Essential Supplies Honesty
 
-Comparing Post-Pandemic (2023–2024) against Pre-Pandemic (2018–2020 Q1) across all 32 countries:
+- **100% Audited 5-Table Star Schema:** `5,936` quarterly performance rows (`2018 Q1–2024 Q4`) + `1,484` annual Q4 staff survey rows (`2018–2024 Q4`) · **0 missing cells · 0 duplicates · 19/19 numeric range checks passed**.
+- **Analytical Rigor Built In:**
+  - Dual **Population-Weighted Regional Average** & **Unweighted Regional Mean** toggle (never mislabelling weighted regional medians as true national medians).
+  - Explicit separation of **crude all-age** (`CVD`, `Cancer`, `Mortality`) vs. **age-adjusted (`20–79`)** diabetes indicators.
+  - **Project-Defined Operational Strain Index (0–100)** transparently documented (not a clinically validated risk score).
+  - **5-Pillar Relative Radar** intentionally excludes spending so expenditure never inflates resilience scores.
+- **Essential Supplies & Procurement Data Gap:** The dataset contains no stock balances, stockouts, expiry dates, or physical waste logs—we specify the exact **8 facility-level datasets** required in Phase 3 rather than fabricating supply charts.
 
-- **Most Resilient Systems (Smallest Strain Increase)**:
-  - **Finland** (`+5.1 pts`, elective wait `+0.1 wks`)
-  - **New Zealand** (`+7.0 pts`, elective wait `+0.6 wks`)
-  - **Germany** (`+7.7 pts`, elective wait `−0.1 wks`)
-  - **Denmark** (`+7.8 pts`, elective wait `+0.2 wks`)
-  - **Sweden** (`+8.9 pts`, elective wait `+0.2 wks`)
-- **Key Differentiator**: Resilient Nordic & peer systems kept elective waitlists nearly flat post-pandemic (`≤ +0.6 wks`), whereas scarred systems absorbed multi-week elective backlogs (`+3.4 to +8.1 wks`).
-
-<!-- Speaker Note: Even within the exact same Beveridge financing model, Finland and New Zealand avoided the severe elective wait scarring seen in the UK. -->
+<!-- Speaker Note: Judges value scientific honesty. Every caveat—synthetic geography, annual Q4 workforce frequency, crude vs. age-adjusted rates, and the supplies data gap—is surfaced directly inside the platform and documentation. -->
 
 ---
 
-## Slide 6 — Finding 3: Workforce Burnout & Vacancies Drive Access Breakdown
+## Slide 4 — Five Verified Quantitative Findings (`KEY_FINDINGS.md`)
 
-Integrating all **1,484** Q4 region-year workforce surveys with hospital performance reveals tight coupling:
+| # | Verified Finding (Recalculated from `data/raw/`) | Unweighted Mean | Pop.-Weighted Avg | Operational Implication |
+| :-: | :--- | :---: | :---: | :--- |
+| **1** | **32-Country ICU Surge (`Pre → Acute`)** | **72.31% → 81.81%** (`+9.51 pp`) | **69.40% → 79.05%** (`+9.65 pp`) | Erodes surge buffers past `85%` threshold |
+| **2** | **ED 4-Hr Congestion Trough (`2022 Q3`)** | **64.64%** (`−16.45 pp` vs Pre) | **57.37%** (`2022 Q2`) | Peak congestion lags acute ICU wave |
+| **3** | **UK vs. EU-10 Elective Waits** *(avg reg. medians)* | **UK `7.80→15.49w`** · **EU `19.20→11.49w`** | **UK `7.80→15.42w`** · **EU `22.93→12.53w`** | Persistent UK backlog divergence |
+| **4** | **2024 Q4 Clinical Vacancy Gap** | **UK 13.59% vs. EU 7.16%** (`+6.43 pp`) | **UK 13.46% vs. EU 7.40%** (`+6.06 pp`) | Limits safe bed & theatre throughput |
+| **5** | **Vacancy–Burnout Association (`n=1,484` Q4)** | **Pearson `r = +0.580`** ($r^2=0.336$) | *Observational (non-causal)* | Co-occurring workforce attrition risk |
 
-- **UK Workforce Trajectory**: Clinical vacancies surged from **9.2%** (2018) to a **16.3%** peak (2022) before easing to **13.5%** (2024); staff burnout jumped from **59.2** to **74.1** (2022), remaining high at **69.8** in 2024.
-- **Global Correlations with Emergency & Elective Care (`n = 1,484`)**:
-  - `vacancy_rate_pct` ↔ `ed_4hr_pct`: **$r = -0.43$** | ↔ `elective_wait_weeks`: **$r = +0.30$**
-  - `burnout_index` ↔ `ed_4hr_pct`: **$r = -0.43$** | ↔ `elective_wait_weeks`: **$r = +0.29$**
-  - `nurses_per_1000` ↔ `ed_4hr_pct`: **$r = +0.39$** | ↔ `elective_wait_weeks`: **$r = -0.29$**
-- **Supply-Chain Vulnerability**: **29.6%** of UK doctors in 2024 are trained abroad — highlighting reliance on international recruitment.
+*Independent Financial Context (`2024` Spend/Capita):* UK **\$5,307** vs. EU-10 **\$6,126** (`−$820` unweighted) | UK **\$5,276** vs. EU-10 **\$5,563** (`−$286` pop-weighted).
 
-<!-- Speaker Note: Burnout and vacancies are the single strongest negative correlates of ED 4-hour performance across the entire panel. -->
-
----
-
-## Slide 7 — Finding 4: Spend Efficiency Frontier & Methodological Rigor
-
-**Spending alone does not eliminate hospital strain:**
-- **High-Income Value-for-Money Outperformers** (lower strain than log-spend predicts):
-  - **Finland** (\$5,725/cap · Strain `30.9` · **+10.6** efficiency gap)
-  - **New Zealand** (\$4,467/cap · Strain `33.3` · **+8.7** gap)
-  - **Canada** (\$6,290/cap · Strain `33.0` · **+8.5** gap)
-- **Higher Strain Than Spend Predicts**:
-  - **Brazil** (`−14.7`), **South Korea** (`−12.5`), **Australia** (`−10.0`), **France** (`−8.8`), **United Kingdom** (`−8.8`).
-- **Epidemiological Discipline**: CareFlow explicitly separates **age-adjusted diabetes prevalence (20–79)** from **crude all-age mortality, CVD, and cancer rates**, preventing misleading cross-age comparisons.
-
-<!-- Speaker Note: We also highlight data-dictionary caveats right inside the UI so decision-makers never misread crude all-age rates or single-country WHO regions. -->
+<!-- Speaker Note: Every single number on this slide reconciles identically across our Streamlit app, 4 executed notebooks, README, methodology, and KEY_FINDINGS.md. -->
 
 ---
 
-## Slide 8 — Interactive What-If Policy Simulator
+## Slide 5 — The CareFlow Intelligence Solution
 
-In Tab 6, decision-makers start from any country's **2024 Q4 baseline** and test six levers (`Δ Beds/1k`, `Δ Doctors/1k`, `Δ Nurses/1k`, `Δ Vacancy pp`, `Δ Burnout pts`, `Δ Health Spend %`):
+**More than a static dashboard — an integrated decision-support workflow:**
+- **Diagnose** operational strain across 32 reference countries and 212 simulated regions via the **Project-Defined Operational Strain Index**.
+- **Benchmark** any focus country against EU-10, OECD-21, or financing-model peers without conflating expenditure with resilience.
+- **Connect** annual Q4 clinical vacancies and burnout strictly to matched Q4 emergency and elective indicators.
+- **Simulate** physically bounded policy scenarios (`Ridge Regression, α = 1.5`) with honest out-of-sample validation and extrapolation guards.
+- **Export** curated (`17-field`) or full merged (`35-field`) filtered slices for institutional reporting.
 
-- **Engine**: Standardized Ridge regression ($\lambda = 1.5$) fitted on all 1,484 Q4 region-year observations.
-- **Transparent 5-Fold Cross-Validation**:
-  - `ED 4-Hour Compliance`: **$R^2 = 0.455$** (RMSE `7.34 pp`) — strong signal led by spend & burnout.
-  - `Elective Wait Weeks`: **$R^2 = 0.192$** (RMSE `4.15 wks`).
-  - `ICU Occupancy`: **$R^2 = 0.175$** (RMSE `7.05 pp`).
-  - `30-Day Readmission`: **$R^2 \approx 0.00$** — transparently disclosed rather than oversold.
-
-<!-- Speaker Note: Showing model R-squared directly beside every simulated output builds real analytical trust. -->
+<!-- Speaker Note: CareFlow guides a healthcare authority from problem detection directly through peer comparison to bounded scenario testing. -->
 
 ---
 
-## Slide 9 — Live Application Demo
+## Slide 6 — Architecture & Six Clinical Modules
 
-**Live Preview (`http://localhost:8501`) — 6 Integrated Views:**
-1. **📊 Executive Command** — Live KPI grid, automated insight cards, ISO-3 choropleth, pandemic phase trajectories.
-2. **🇬🇧 UK & Global Benchmarking** — 6-dimension resilience radar, peer overlay, Pre- vs. Post-Pandemic dumbbell.
-3. **🏥 Hospital Operations & Strain** — ICU/ED quadrant, beds vs. waits OLS, 212-region heatmap & scorecard.
-4. **👩‍⚕️ Workforce & Burnout** — 2018–2024 burnout/vacancy curves, outcome scatter, foreign-trained doctor reliance.
-5. **🧬 Disease Burden & Spend** — Spend frontier, respiratory surge, chronic profile, 11×11 correlation heatmap.
-6. **🎛️ What-If Simulator & Data** — Live scenario sliders, filtered CSV download, embedded Data Dictionary.
+- **Clean Open-Source Architecture:** Python · Streamlit · Pandas · NumPy · Plotly (`application/data_loader.py` → `analytics.py` → `ui_components.py` → `app.py`) + 4 executed audit notebooks (`analysis/`).
+- **CareFlow V2 Clinical UX (WCAG 2.2 AA Verified):** Light `#F5F8FA` / `#FFFFFF` clinical canvas, high-contrast typography (`#172B3A` `14.55:1`, `#405568` `7.73:1`, `13–30px` readable scale), Lucide/Material line icons, compact collapsible sidebar with `Reset Filters`.
+- **Six Cohesive Modules:**
+  1. **Executive Command** (KPIs, Insights, 32-Country Map, Phase Trends)
+  2. **UK & Global Benchmarking** (5-Pillar Radar ex-Spend, Weighted vs. Unweighted Table)
+  3. **Hospital Operations & Strain** (Overview, Strain Pressure, Trends, 212 Simulated Regions)
+  4. **Workforce & Burnout** (Annual Q4 Overview, Vacancy–Burnout Scatter, Trends)
+  5. **Disease Burden & Spend** (Crude vs. Age-Adjusted Burden, Independent Spend, Correlations)
+  6. **What-If Simulator & Data** (Baseline, Bounded Controls, Validation Table, CSV Exports)
 
-<!-- Speaker Note: Transition directly into the live Streamlit walkthrough using presentation/DEMO_SCRIPT.md. -->
+<!-- Speaker Note: Every foreground/background text pair in CareFlow V2 is mathematically verified above 5.35:1 contrast, and the modular star schema plugs into real facility feeds in Phase 2–3. -->
 
 ---
 
-## Slide 10 — Strategic Recommendations & Next Steps
+## Slide 7 — Innovation: Validated, Physically Bounded What-If Decision Support
 
-### Priority Actions for Health System Leaders
-1. **Pair Physical Capacity with Retention**: Prioritize clinical vacancy reduction and burnout mitigation alongside bed expansion — burnout (`r = -0.43`) directly erodes ED throughput.
-2. **Adopt Resilient Peer Playbooks**: Benchmark elective pathway management against low-scarring Beveridge/peer leaders (**Finland**, **New Zealand**, **Denmark**).
-3. **De-Risk International Workforce Dependence**: Track regional foreign-trained recruitment shares (`GBR-R01`–`GBR-R12`) and invest in domestic training pipelines.
-4. **Production Roadmap**: Plug live NHS England / OECD / WHO API feeds directly into `application/data_loader.py` with zero changes to the analytics or UI layers.
+Most hackathon simulators report misleading training $R^2$ and allow negative beds or >100% vacancies. CareFlow enforces strict ML discipline:
 
-**Thank you! Questions & Live Exploration**
+| Modelled Target (`Ridge, α = 1.5`, `n = 1,484`, `212` systems) | Training $R^2$ | 5-Fold GroupKFold (`system_id`) $R^2$ | GroupKFold RMSE | Chronological (`18–22→23–24`) $R^2$ |
+| :--- | :---: | :---: | :---: | :---: |
+| `ed_4hr_pct` | +0.468 | **+0.458** | **7.33 pp** | **+0.177** |
+| `elective_wait_weeks` | +0.205 | **+0.194** | **4.18 wks** | **−0.003** |
+| `icu_occupancy_pct` | +0.196 | **+0.181** | **7.06 pp** | **−0.072** |
+| `readmission_30d_pct` | +0.020 | **−0.023** | **2.04 pp** | **+0.019** |
+
+- **Zero System Leakage:** `GroupKFold` keeps all 7 annual observations of each health system in one fold.
+- **Unclipped Negative $R^2$:** Transparently flags where linear levers lack generalisation (readmissions & post-pandemic regime shifts).
+- **Physical Bounds & Extrapolation Alerts:** Sliders prevent negative capacity/staffing or invalid percentages and warn users whenever inputs exit observed Q4 training ranges.
+
+<!-- Speaker Note: This level of validation honesty—showing GroupKFold, chronological holdout, training R², and extrapolation alerts side-by-side—is what separates an institutional decision tool from a toy demo. -->
+
+---
+
+## Slide 8 — Product Demonstration (Actual Application Captures)
+
+**End-to-End Decision Scenario: Diagnosing & Exploring the UK's Post-Pandemic Wait & Vacancy Bottleneck**
+
+- **Desktop Executive Command (`presentation/screenshots/01_executive_command_desktop.png`)**
+- **UK & Global Benchmarking Radar (`presentation/screenshots/02_benchmarking_desktop.png`)**
+- **Bounded What-If Simulator & Validation (`presentation/screenshots/03_what_if_simulator_desktop.png`)**
+- **Responsive Mobile View (`presentation/screenshots/04_executive_command_mobile.png`)**
+
+*Live walkthrough follows `presentation/DEMO_SCRIPT.md`: Problem Identification → Evidence → Peer Comparison → Bounded Scenario Exploration → Operational Implication.*
+
+<!-- Speaker Note: Insert the four captured PNG screenshots from presentation/screenshots/ directly onto this slide in your final deck export (PowerPoint/Google Slides/Marp) before recording the <= 10 MB demo video. -->
+
+---
+
+## Slide 9 — Impact Assessment & 5-Phase Adoption Roadmap (`IMPACT_ASSESSMENT.md`)
+
+- **Proposed Pilot Framework (Illustrative Benchmarks, Not Claimed Real-World Savings):**
+  - *Operational Efficiency (Now):* Track ED 4-hr compliance, regional median elective waits, ICU surge corridor (`75–85%`), avoidable 30-day readmissions, prolonged LOS, clinical vacancies, and staff burnout.
+  - *Direct Supplies & Waste (Phase 3 Post-Integration):* Track essential medicine stockout rate (`<2%` illustrative), expired medicine write-offs via FEFO alerts, and verified medical waste (`kg/bed-day`) & facility emissions baselines.
+- **5-Phase Adoption Roadmap:**
+  1. **Phase 1 (Current):** Historical regional benchmarking & Strain Index pilot.
+  2. **Phase 2:** Connect real hospital EHR/ADT feeds, monthly RTT waiting lists & quarterly HR rosters.
+  3. **Phase 3:** Integrate the **8 facility-level inventory, procurement & waste schemas**.
+  4. **Phase 4:** Co-validate thresholds & causal evaluations with clinical leads and health authorities.
+  5. **Phase 5:** Expand across multi-region networks & LMIC/OECD ministries of health.
+
+<!-- Speaker Note: We distinguish clearly between what is measured today, what operational efficiencies are plausible, and what new data unlocks direct supply-chain and environmental tracking. -->
+
+---
+
+## Slide 10 — Scalability, Limitations & Conclusion
+
+- **Built to Scale:** Schema-agnostic star model + lightweight open-source Python/Streamlit stack (zero proprietary BI lock-in), adaptable across trusts, ministries, and LMIC health systems subject to governance, privacy, and local validation.
+- **Key Limitations Transparently Managed:**
+  - Synthetic dataset ending `2024 Q4` (fictional 212 regions; no live feed).
+  - Annual Q4 workforce frequency; crude vs. age-adjusted disease definitions; no direct inventory/waste/emissions records yet.
+  - Observational Ridge scenarios are exploratory decision support, not causal forecasts.
+- **Why Team 324's CareFlow Intelligence Stands Out:**
+  - **100% verified numbers** across code, notebooks, and docs · **GroupKFold + chronological validation** · **WCAG 2.2 AA clinical V2 UX** · **honest SDG 3 & SDG 12 pathway**.
+
+**Thank you — Team 324 · Questions & Live Exploration**

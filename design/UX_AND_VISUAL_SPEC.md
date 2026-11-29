@@ -1,59 +1,39 @@
-# CareFlow Intelligence — UX & Visual Design Specification
+# CareFlow Intelligence — CareFlow V2 UX, Typography & WCAG 2.2 AA Specification
 
 ## 1. Design Philosophy
 
-CareFlow Intelligence is designed as a **Clinical Decision-Intelligence Platform** — prioritizing high information density without visual clutter, instant scannability for health system executives, and strict analytical transparency (explicit units, polarity cues, baselines, and epidemiological caveats).
+CareFlow Intelligence V2 refines the clinical decision-support interface for executive legibility at standard laptop/desktop zoom (`1366×768`, `1440×900`, `1920×1080`) and mobile widths (`390px`), replacing faint blue-grey text with darker, AAA/AA-verified typography and enlarged readable font sizes while preserving all six modules and analytical calculations.
 
 ---
 
-## 2. Color System & Semantic Tokens
+## 2. CareFlow V2 WCAG 2.2 AA Verified Colour System (`application/ui_components.py`)
 
-| Role | Token / Hex | Usage |
-| :--- | :--- | :--- |
-| **Deep Slate Navy** | `#0F172A` | Hero gradient anchor, primary typography, high-contrast hover tooltips |
-| **Deep Clinical Teal** | `#134E4A` | Hero gradient endpoint |
-| **Medical Teal (Primary)** | `#0D9488` | Active tabs, KPI top accents, primary focus series (e.g., United Kingdom) |
-| **Canvas Surface** | `#F8FAFC` | Application background (`config.toml` `backgroundColor`) |
-| **Card Surface** | `#FFFFFF` | KPI cards, insight cards, sidebar, chart backgrounds |
-| **Muted Slate Border / Text** | `#E2E8F0` / `#64748B` | Card hairlines, uppercase KPI labels, axis annotations |
-| **Favorable Delta (Emerald)** | `#059669` | Improvements in KPIs & What-If simulation gains |
-| **Alert / Strain (Crimson)** | `#E11D48` / `#DC2626` | Acute pandemic shading, unfavorable deltas, `85% ICU` threshold, high-strain callouts |
-| **Caution / Recovery (Amber)** | `#D97706` | Recovery phase shading, `76% ED` benchmark line, structural-shift alerts |
-| **Secondary Peer (Royal Blue)** | `#1D4ED8` | Peer cohort benchmark lines and workforce callout accents |
-
-### Categorical Chart Palette (10-Color Accessible Sequence)
-`#0D9488`, `#1D4ED8`, `#E11D48`, `#D97706`, `#7C3AED`, `#059669`, `#0284C7`, `#DB2777`, `#475569`, `#65A30D`
-
-### Sequential / Diverging Scales
-- **Higher-is-Better metrics** (e.g., `ed_4hr_pct`, `beds_per_1000`): `Tealgrn`
-- **Lower-is-Better / Strain metrics** (e.g., `strain_index`, `elective_wait_weeks`, `burnout_index`): `YlOrRd`
-- **Neutral economic / recruitment metrics** (e.g., `health_spend_per_capita_usd`): `Blues`
-- **Correlation Heatmap (`-1` to `+1`)**: `RdBu_r`
+| Token | Hex | Contrast on `#FFFFFF` | Contrast on `#F5F8FA` | Usage |
+| :--- | :---: | :---: | :---: | :--- |
+| **Brand Primary** | `#153B5B` | `11.61:1` (AAA) | `10.89:1` (AAA) | Page & section headings, active nav, KPI values, primary chart series |
+| **Brand Teal (Graphic / Text)** | `#087E83` / `#076B70` | `4.86:1` / `6.28:1` (AA+) | `4.56:1` / `5.88:1` (AA+) | Teal kickers, line icons, secondary chart series |
+| **V2 Primary Text** | `#172B3A` | `14.55:1` (AAA) | `13.64:1` (AAA) | Body copy, form labels, nav labels, legends, table values |
+| **V2 Secondary Text** | `#405568` | `7.73:1` (AAA) | `7.25:1` (AAA) | Subtitles, KPI labels, chart ticks, captions, notice bodies |
+| **V2 Supporting Text** | `#526579` | `6.01:1` (AA+) | `5.63:1` (AA+) | Metadata footnotes, units, comparison subtext |
+| **V2 Muted Text** | `#5B6875` | `5.70:1` (AA+) | `5.35:1` (AA+) | Subtle secondary hints |
+| **Positive Text (on `#EAF6F0`)** | `#126E4B` | `6.25:1` (AA+) | `5.86:1` (AA+) | Favourable changes (paired with `▲`/`▼` directional glyph) |
+| **Negative Text (on `#FDEFEF`)** | `#A33B39` | `6.48:1` (AA+) | `6.07:1` (AA+) | Unfavourable changes & pressure thresholds |
+| **Warning Text (on `#FBF4E6`)** | `#8A560F` | `6.14:1` (AA+) | `5.76:1` (AA+) | Cautionary notices & outer-tail alerts |
+| **Page / Card Surface** | `#F5F8FA` / `#FFFFFF` | — | — | Calm clinical light canvas & crisp bordered cards (`#D4DFE6`) |
 
 ---
 
-## 3. Typography & Hierarchy
+## 3. CareFlow V2 Typography Scale
 
-- **Font Family**: Clean sans-serif stack (`Inter`, `Segoe UI`, system sans-serif).
-- **Hero Title**: `1.75rem`, weight `700`, tight tracking (`-0.02em`), white on dark navy-teal gradient.
-- **KPI Metric Label**: `0.73rem`, weight `600`, uppercase, `+0.04em` letter-spacing, `#64748B`.
-- **KPI Value**: `1.48rem`, weight `700`, `#0F172A`, `white-space: nowrap` to guarantee numbers never wrap mid-digit.
-- **KPI Delta**: `0.76rem`, weight `600`, semantically colored by metric polarity (`higher_is_better`).
-- **Plotly Titles**: `14px` left-aligned at `y=0.98`, separated from horizontal top legends (`y=1.01`) via `t=98px` top margin.
-
----
-
-## 4. Responsive Layout Rules
-
-Validated across both full desktop (`1440px` max container) and narrow split-pane viewports (`735px`):
-- **KPI Grid (`.cf-kpi-grid`)**: CSS Grid `repeat(auto-fit, minmax(158px, 1fr))` with `0.75rem` gap. Renders 6-up on wide screens, 4+2 or 3×2 on narrow screens, with equalized card heights and zero mid-word label wrapping.
-- **Insight Grid (`.cf-insight-grid`)**: CSS Grid `repeat(auto-fit, minmax(225px, 1fr))` with color-coded `4px` left status stripes (`alert`, `positive`, `warn`, `info`).
-- **Charts**: Full-width responsive containers (`width="stretch"` in Streamlit 1.50+), top-left horizontal legends to eliminate x-axis tick collisions, concise pandemic band annotations (`Pre`, `Acute`, `Recov.`, `Post`), and two-line wrapped polar labels on the 6-dimension radar chart.
-
----
-
-## 5. UX Guardrails & Transparency Patterns
-
-1. **Synthetic Disclaimer Banner**: Persistent subtle slate banner directly beneath the hero reminding viewers of synthetic scaling, crude vs. age-adjusted rates, and single-country WHO regions.
-2. **Empty-Filter Safety**: If a user's sidebar combination yields zero rows, the app surfaces a friendly `st.warning` and halts gracefully instead of raising empty-frame errors.
-3. **Interactive Discovery**: Every Plotly chart includes dark high-contrast hover cards (`#0F172A` background, white text) with contextual metadata (`who_region`, `income_group`, `healthcare_model`).
+| Element | Implemented Size | Weight & Colour |
+| :--- | :---: | :--- |
+| Main page heading (`.cf-page-title`) | `29px` (`1.8125rem`) | `600`, `#153B5B` |
+| Section headings (`.cf-section-title`) | `20px` (`1.25rem`) | `600`, `#153B5B` |
+| Card headings (`.cf-insight-finding`) | `17px` (`1.0625rem`) | `600`, `#153B5B` |
+| Body & explanatory text | `15px` (`0.9375rem`) | `400`, `#172B3A` / `#405568` |
+| Sidebar navigation items | `15px` (`0.9375rem`) | `500`, `min-height: 44px` |
+| Form labels & filter controls | `14.4px` (`0.9rem`) | `500`, `#172B3A` |
+| KPI values (`.cf-kpi-val`) | `30px` (`1.875rem`) | `600`, `#153B5B`, `tabular-nums` |
+| KPI labels (`.cf-kpi-label`) | `14px` (`0.875rem`) | `600`, `#405568` |
+| Chart axis labels & legends | `13–13.5px` | `#172B3A` / `#405568`, bottom legend (`b=114px`) |
+| Footnotes, captions & metadata | `13–13.5px` | `#405568` / `#526579` |

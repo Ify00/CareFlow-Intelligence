@@ -1,20 +1,26 @@
-https://careflow-intelligence-uthjv4szvyf6kyevcygngw.streamlit.app/
-# 🏥 CareFlow Intelligence
+# CareFlow Intelligence
 
-**Global & UK Health System Performance, Workforce Resilience, and Spend Efficiency Analytics Platform (2018–2024)**
+**Team 324 — 10Alytics Global Hackathon 2026 (Track 1)**  
+**32-Country & UK Health System Performance, Operational Resource Efficiency & Scenario Decision-Support Platform (`2018 Q1 – 2024 Q4`)**
 
-CareFlow Intelligence transforms the 5-table *UK and Global Health System Performance* star-schema dataset (`32 countries · 212 health regions · 28 calendar quarters · 5,936 quarterly performance records · 1,484 annual Q4 staff survey records`) into a reproducible analytics suite and interactive Streamlit decision-intelligence application.
+CareFlow Intelligence transforms the 5-table *UK and Global Health System Performance* star-schema dataset (`32 reference countries · 212 simulated regional health systems · 28 quarters · 5,936 quarterly performance records · 1,484 annual Q4 staff survey records`; latest available reporting period: **2024 Q4**) into a clinically styled, WCAG 2.2 AA verified Streamlit decision-support platform and reproducible Jupyter analytics suite.
 
-> **Synthetic Dataset Notice:** Per [data/raw/DATA_DICTIONARY.md](data/raw/DATA_DICTIONARY.md), all performance, workforce, and spending metrics are synthetic (anchored to realistic country scales with fictional regional splits). Do not cite these figures as real-world clinical or policy evidence.
+> **Historical & Synthetic Data Notice:** Per [data/raw/DATA_DICTIONARY.md](data/raw/DATA_DICTIONARY.md), this platform analyses historical and simulated records ending in **2024 Q4** (not live hospital monitoring). Regional identifiers (`212` synthetic regions) do not represent real administrative boundaries, and figures must not be cited as real-world clinical or policy evidence.
+
+> **SDG 3, SDG 12 & Essential Supplies Honesty Notice:** CareFlow Intelligence supports **SDG 3** (health service capacity) and **SDG 12** (responsible operational resource use) through operational resource-efficiency proxies—avoidable 30-day readmissions, prolonged inpatient length of stay, emergency department delays, ICU capacity pressure, elective backlogs, workforce shortages/burnout, and healthcare expenditure. **The supplied dataset does not directly measure medicine inventory, stockouts, expiry dates, procurement volumes, physical medical waste, or carbon emissions.** A complete Phase 3 data specification for essential supplies and procurement integration is documented in [documentation/METHODOLOGY.md](documentation/METHODOLOGY.md) and [documentation/IMPACT_ASSESSMENT.md](documentation/IMPACT_ASSESSMENT.md).
 
 ---
 
-## Key Analytical Highlights (Synthetic Dataset)
+## Authoritative Verified Findings (See [documentation/KEY_FINDINGS.md](documentation/KEY_FINDINGS.md))
 
-- **UK "Recovery Peak" & Structural Scarring**: While UK ICU occupancy normalized post-pandemic (`80.2%` vs. `80.9%` pre-pandemic), median elective waits nearly doubled (`7.9 → 15.5 weeks`, `+7.6 wks`), ED 4-hour compliance dropped `84.8% → 75.1%` (`−9.8 pp`), and the composite **CareFlow Operational Strain Index** rose `+16.7 pts` (`33.8 → 50.5`, peaking at `56.5` during Recovery) — the 2nd largest post-pandemic strain increase globally after France (`+17.7 pts`).
-- **Resilience Leaders**: Within high-income peers, **Finland** (`+5.1 pts`), **New Zealand** (`+7.0 pts`), **Germany** (`+7.7 pts`), and **Denmark** (`+7.8 pts`) absorbed the pandemic with minimal lasting elective wait scarring (`≤ +0.6 wks`).
-- **Workforce Crisis Links Directly to Access**: Across `1,484` Q4 region-year surveys, clinical **vacancy rate** ($r = -0.43$) and **staff burnout index** ($r = -0.43$) are the strongest negative correlates of ED 4-hour compliance, while nurse density ($r = +0.39$) is strongly protective.
-- **Spend Efficiency Frontier**: Spending alone does not eliminate strain — **Finland** (`+10.6` efficiency gap), **New Zealand** (`+8.7`), and **Canada** (`+8.5`) operate at substantially lower strain than their log-spending tier predicts.
+All figures below were independently recalculated from `data/raw/` with both **Unweighted Regional Mean** and **Population-Weighted Regional Average** (`population_thousands`; note that population-weighted averages of regional medians are not true national patient-level medians):
+
+1. **Acute Pandemic ICU Capacity Surge:** 32-country ICU occupancy rose **`+9.51 pp`** unweighted (**72.31% → 81.81%**, `n = 1,908` vs `1,272`) and **`+9.65 pp`** pop-weighted (**69.40% → 79.05%**) between `Pre-Pandemic` (`2018 Q1–2020 Q1`) and `Acute Pandemic` (`2020 Q2–2021 Q3`).
+2. **Post-Peak ED Congestion Trough:** 32-country ED 4-hour compliance dropped `−16.45 pp` from `81.09%` Pre-Pandemic to a trough of **64.64%** in **`2022 Q3`** (`n = 212`, unweighted; `57.37%` in `2022 Q2` pop-weighted), recovering only partially to `72.20%` by `2024 Q4`.
+3. **UK vs. EU-10 Elective Waiting Divergence** *(averages of regional median waiting times)*: EU-10 waits declined **`−7.71 wks`** from **19.20 wks** (`2021`, `n = 320`) to **11.49 wks** (`2024`, `n = 320`, unweighted; `22.93 → 12.53 wks` pop-weighted), while UK waits doubled (`+7.70 wks`) from **7.80 wks** (`2019`, `n = 48`) to **15.49 wks** (`2024`, `n = 48`, unweighted; `7.80 → 15.42 wks` pop-weighted).
+4. **UK Clinical Vacancy Gap (2024 Q4):** UK clinical vacancies reached **13.59%** (`n = 12`, unweighted; `13.46%` pop-weighted) versus **7.16%** (`n = 80`, unweighted; `7.40%` pop-weighted) across EU-10 peers—nearly double (`+6.43 pp` unweighted / `+6.06 pp` pop-weighted).
+5. **Workforce Vacancy–Burnout Observational Association (Annual Q4):** Across all `n = 1,484` annual Q4 region-years (`2018–2024`), clinical vacancy rate and staff burnout correlate at **Pearson `r = +0.580`** (`0.5798`, $r^2 = 0.3362$; observational association, not causal proof).
+6. **Independent Financial Context (`2024` Spend / Capita):** UK **\$5,307** vs. EU-10 **\$6,126** (`−$820` unweighted) | UK **\$5,276** vs. EU-10 **\$5,563** (`−$286` pop-weighted).
 
 ---
 
@@ -36,57 +42,59 @@ Open `http://localhost:8501` in your browser.
 
 ---
 
-## Streamlit Application Features (`application/app.py`)
+## Six Analytical Modules (`application/app.py`)
 
-Persistent sidebar controls filter all six tabs by **Quarter Range (`2018 Q1–2024 Q4`)**, **Pandemic Phases**, **8 Quick Country Presets**, **WHO Region**, **World Bank Income Group**, **Healthcare Financing Model**, **Countries**, and **Population-Weighted vs. Unweighted Averages**:
+Managed via a compact collapsible sidebar with six line-icon navigation modules, selected-count filter expanders, **Reset Filters**, and **Population-Weighted vs. Unweighted** toggle:
 
-1. **📊 Executive Command** — 6 responsive KPI cards vs. Pre-Pandemic baseline, 4 live automated insight cards, ISO-3 global choropleth + Top-12 ranking, and pandemic-phase shaded trajectories.
-2. **🇬🇧 UK & Global Benchmarking** — Focus country spotlight (default: United Kingdom) vs. selectable peer cohorts with a 6-dimension resilience radar, peer trend overlay, Pre- vs. Post-Pandemic dumbbell shift chart, and financing model distributions.
-3. **🏥 Hospital Operations & Strain** — ICU occupancy vs. ED 4-hr quadrant (`85% ICU` & `76% ED` threshold lines), bed capacity vs. elective waits OLS scatter, and 212-region intra-country heatmap & scorecard drill-down.
-4. **👩‍⚕️ Workforce & Burnout** — Annual Q4 staff survey KPIs, burnout & vacancy trajectories (2018–2024), workforce-to-outcome scatter with OLS + Pearson $r$/$R^2$, and foreign-trained doctor reliance ranking.
-5. **🧬 Disease Burden & Spend** — Log-spend efficiency frontier, respiratory consultation surge timeline, chronic disease burden rankings (with explicit crude vs. age-adjusted caveats), and 11×11 Pearson correlation heatmap.
-6. **🎛️ What-If Simulator & Data** — Interactive 6-lever policy simulator (standardized Ridge regression with displayed 5-fold CV $R^2$), filterable Data Explorer with one-click CSV export, and embedded `DATA_DICTIONARY.md`.
+1. **Executive Command** — Clean light clinical header, SDG 3/12 & data-limitation notices, 6 responsive KPI cards, 4 dynamic dashboard insights, **32-Country Comparative Healthcare Map** + Top-12 ranking, and shaded historical trends.
+2. **UK & Global Benchmarking** — Focus country vs. peer cohorts with a **5-Pillar Relative Comparison Radar** (healthcare spending intentionally excluded and presented separately), weighted vs. unweighted comparison table, and Pre- vs. Post-Pandemic structural shift dumbbell.
+3. **Hospital Operations & Strain** — 4-section operations hub (Overview KPIs, **Project-Defined Operational Strain Index** [not clinically validated], Historical Operational Trends, and **212 simulated regions** heatmap & scorecard).
+4. **Workforce & Burnout** — Annual Q4 staff survey overview (clearly distinguishing annual Q4 vs. quarterly frequency), vacancy–burnout observational scatter (`r = +0.580`), historical trends, and Q4-matched hospital association explorer.
+5. **Disease Burden & Spend** — Clean separation of chronic/respiratory burden (with explicit **crude all-age vs. age-adjusted `20–79`** definitions and cancer screening/reporting caveats) from independent per-capita expenditure, plus Q4 correlation matrix.
+6. **What-If Simulator & Data** — 3-area bounded scenario simulator (*Baseline Conditions → Bounded Scenario Controls → Scenario Results & Model Validation*) using **Ridge Regression ($\alpha = 1.5$)** validated via **5-Fold GroupKFold (`system_id`)** and **Chronological Holdout (`2018–2022 → 2023–2024`)**, plus **Curated (17-field)** and **Full Merged (35-field)** CSV exports.
 
 ---
 
-## Repository Structure
+## What-If Model Validation (`Ridge Regression, α = 1.5`, `n = 1,484`, `212` systems)
+
+| Target | Training $R^2$ | 5-Fold GroupKFold (`system_id`) $R^2$ | GroupKFold RMSE | Chronological (`18–22→23–24`) $R^2$ | Chrono RMSE |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `ed_4hr_pct` | +0.468 | **+0.458** | 7.33 pp | **+0.177** | 7.16 pp |
+| `elective_wait_weeks` | +0.205 | **+0.194** | 4.18 wks | **−0.003** | 3.43 wks |
+| `icu_occupancy_pct` | +0.196 | **+0.181** | 7.06 pp | **−0.072** | 7.12 pp |
+| `readmission_30d_pct` | +0.020 | **−0.023** | 2.04 pp | **+0.019** | 1.96 pp |
+
+> *Scenario estimates are generated from historical observational relationships. They are exploratory decision-support outputs, not causal estimates or guaranteed future outcomes.*
+
+---
+
+## Repository Map
 
 ```text
 CareFlow-Intelligence/
-├── .streamlit/
-│   └── config.toml                                    # Clinical-intelligence UI theme
-├── analysis/                                          # Executed Jupyter notebooks (16/16 cells verified)
-│   ├── 01_data_audit_and_eda.ipynb                    # Audit, star-schema checks, Strain Index & exports
-│   ├── 02_uk_and_global_pandemic_recovery.ipynb       # UK vs peer cohorts & structural scarring
-│   ├── 03_workforce_crisis_and_operational_strain.ipynb # Burnout, vacancies, 5-fold CV Ridge model
-│   └── 04_disease_burden_mortality_and_spend_efficiency.ipynb # Spend frontier & chronic burden
+├── .streamlit/config.toml                             # CareFlow V2 light clinical theme
+├── analysis/                                          # 4 executed & audited Jupyter notebooks
 ├── application/
-│   ├── app.py                                         # Main 6-tab Streamlit application
-│   ├── data_loader.py                                 # Cached star-schema loader & weighting helpers
-│   └── analytics.py                                   # OLS, radar, phase deltas, insights & simulator
+│   ├── app.py                                         # Main 6-module Streamlit platform
+│   ├── data_loader.py                                 # Star-schema loader, weighting & Strain Index
+│   ├── analytics.py                                   # OLS, 5-pillar radar, GroupKFold/Chrono Ridge & bounds
+│   └── ui_components.py                               # V2 WCAG 2.2 AA design system & Plotly styling
 ├── data/
 │   ├── raw/                                           # 5 source CSVs + DATA_DICTIONARY.md
-│   └── processed/                                     # Clean population-weighted rollups from NB 01
-│       ├── country_quarter_performance.csv
-│       ├── country_year_integrated.csv
-│       └── phase_recovery_summary.csv
+│   └── processed/                                     # Population-weighted rollups exported from Notebook 01
 ├── design/
-│   ├── UX_AND_VISUAL_SPEC.md                          # Color tokens, typography & responsive grid rules
-│   └── DASHBOARD_WIREFRAMES.md                        # Decision flows & tab-by-tab wireframe blueprints
+│   ├── UX_AND_VISUAL_SPEC.md                          # V2 WCAG contrast matrix, typography & component spec
+│   └── DASHBOARD_WIREFRAMES.md                        # Decision flows & module wireframes
 ├── documentation/
-│   ├── ARCHITECTURE.md                                # System flow, star schema & module breakdown
-│   ├── METHODOLOGY.md                                 # Formulas, Strain Index, Ridge CV & caveats
-│   └── USER_GUIDE.md                                  # End-user guide for filters, tabs & exports
+│   ├── KEY_FINDINGS.md                                # Authoritative verified findings & provenance
+│   ├── IMPACT_ASSESSMENT.md                           # Impact pathway, proposed KPIs & 5-phase roadmap
+│   ├── METHODOLOGY.md                                 # Formulas, Essential Supplies data specs & caveats
+│   ├── ARCHITECTURE.md                                # System flow, star schema & extension hooks
+│   └── USER_GUIDE.md                                  # End-user guide for filters, modules & exports
 ├── presentation/
-│   ├── PITCH_DECK.md                                  # 10-slide hackathon pitch deck (Marp-ready)
-│   └── DEMO_SCRIPT.md                                 # 3-min & 5-min demo walkthrough + Judge Q&A
+│   ├── PITCH_DECK.md                                  # 10-slide Team 324 hackathon pitch deck
+│   ├── DEMO_SCRIPT.md                                 # Single decision-scenario demo + 10 MB video guide
+│   └── screenshots/                                   # Verified desktop & mobile application captures
 ├── requirements.txt
 └── README.md
 ```
-
----
-
-## Tech Stack
-
-- **App & Visualization**: `streamlit>=1.50.0`, `plotly>=5.24.0`
-- **Data & Modeling**: `pandas>=2.2.0`, `numpy>=2.0.0` (native vectorized weighting, OLS, and standardized Ridge regression)
